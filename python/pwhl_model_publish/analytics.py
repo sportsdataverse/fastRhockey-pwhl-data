@@ -100,7 +100,13 @@ ANALYTICS: tuple[Analytic, ...] = (
         _WEB_PBP_BLOCK,
     ),
     Analytic("pwhl_team_ratings", "pregame", "pwhl.pwhl_team_ratings.pwhl_team_ratings", "team x game date (as-of)"),
-    Analytic("pwhl_game_predictions", "pregame", "pwhl.pwhl_market.pwhl_predict_games", "game (pregame)"),
+    Analytic(
+        "pwhl_game_predictions",
+        "pregame",
+        "pwhl.pwhl_market.pwhl_predict_games",
+        "game (pregame)",
+        blocked="held: pwhl_predict_games returns home_win_prob NaN (not null) for a team with no prior game; waits for the sdv-py fix",
+    ),
     Analytic(
         "pwhl_player_props",
         "pregame",

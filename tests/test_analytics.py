@@ -17,7 +17,7 @@ D1, D2 = dt.date(2024, 11, 30), dt.date(2024, 12, 1)
 
 
 def test_held_tables_are_never_selected():
-    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions"}
+    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings"}  # predictions held: NaN
     assert an.select_tags("pwhl_player_props,pwhl_goalie_gsax") == set()
     assert an.hold_reason(an.BY_TAG["pwhl_team_ratings"], 2023) is not None
     assert an.parse_seasons("2024:2026") == [2024, 2025, 2026] == an.parse_seasons("2024-2026")
@@ -130,7 +130,7 @@ def test_upload_manifest_last_then_skip_when_unchanged(tmp_path, gh):
 
 
 def test_dry_run_uploads_nothing(tmp_path, gh):
-    tag = "pwhl_game_predictions"
+    tag = "pwhl_team_ratings"
     _built(tmp_path, tag, 2025)
     assert an.upload_tag(tmp_path, tag, [2025], dry_run=True)[-1] == f"{tag}_manifest.json"
     assert gh["remote"] == {} and ["sidecars"] not in gh["calls"]
