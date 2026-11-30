@@ -1,0 +1,136 @@
+"""The PWHL analytics releases: holds, as-of wiring, and an uploader that skips unchanged assets.
+
+Offline: sdv-py's PWHL functions and the gh chokepoint are monkeypatched; under test is this module's
+contract -- each game date is priced from the snapshot as of that date, held tables never build or
+upload, and the manifest lands after the files it names.
+"""
+
+import datetime as dt
+import importlib
+import json
+
+import polars as pl
+import pytest
+from pwhl_model_publish import analytics as an
+
+D1, D2 = dt.date(2024, 11, 30), dt.date(2024, 12, 1)
+
+
+def test_held_tables_are_never_selected():
+    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions"}
+    assert an.select_tags("pwhl_player_props,pwhl_goalie_gsax") == set()
+    assert an.hold_reason(an.BY_TAG["pwhl_team_ratings"], 2023) is not None
+    assert an.parse_seasons("2024:2026") == [2024, 2025, 2026] == an.parse_seasons("2024-2026")
+
+
+def _schedule_and_info():
+    schedule = pl.DataFrame(
+        {
+            "game_id": ["1", "2", "3", "4"],
+            "game_type": ["regular", "regular", "playoffs", "preseason"],
+            "home_team": ["Boston", "Toronto", "Boston", "Boston"],
+            "away_team": ["Toronto", "Boston", "Toronto", "Toronto"],
+            "game_date": ["Sat, Nov 30", "Sun, Dec 1", "Sun, Dec 1", "Fri, Nov 29"],
+        }
+    )
+    info = pl.DataFrame(
+        {
+            "game_id": [1, 2, 3, 4],
+            "game_date_iso": [
+                "2024-11-30T14:00:00-05:00",
+                "2024-12-01T19:00:00-05:00",
+                "2024-12-01T19:30:00-05:00",
+                "2024-11-29T19:00:00-05:00",
+            ],
+        }
+    )
+    return schedule, info
+
+
+def test_season_games_dates_from_game_info_and_drops_preseason():
+    games = an.season_games(*_schedule_and_info())
+    assert games["game_id"].to_list() == [1, 2, 3]
+    assert games["game_date"].to_list() == [D1, D2, D2]
+    assert games.schema["game_id"] == pl.Int64
+
+
+class _Inputs:
+    def __init__(self):
+        self.schedule, self.info = _schedule_and_info()
+
+    def get(self, name, season):
+        return {"load_pwhl_schedules": self.schedule, "load_pwhl_game_info": self.info}[name]
+
+    def one(self, name):
+        return lambda season, *a, **kw: pl.DataFrame()
+
+
+def test_each_game_date_is_priced_from_its_own_as_of_snapshot(monkeypatch):
+    tr = importlib.import_module("sportsdataverse.pwhl.pwhl_team_ratings")
+    market = importlib.import_module("sportsdataverse.pwhl.pwhl_market")
+    seen = {"ratings": [], "predict": []}
+
+    def ratings(season, as_of_date=None, **_):
+        seen["ratings"].append(as_of_date)
+        if as_of_date <= D1:
+            return pl.DataFrame(schema={"season": pl.Int64, "team": pl.String, "adj_xgf": pl.Float64})
+        return pl.DataFrame(
+            {"season": [2025, 2025], "team": ["Boston", "Toronto"], "adj_xgf": [float(as_of_date.day)] * 2}
+        )
+
+    def predict(games, snap, **_):
+        seen["predict"].append((games["game_id"].to_list(), snap["adj_xgf"][0]))
+        return games.select("game_id", "home_team", "away_team").with_columns(home_win_prob=pl.lit(0.5))
+
+    monkeypatch.setattr(tr, "pwhl_team_ratings", ratings)
+    monkeypatch.setattr(market, "pwhl_predict_games", predict)
+    out = an.build_pregame(2025, _Inputs(), {"pwhl_team_ratings", "pwhl_game_predictions"}, log=lambda *_: None)
+    assert seen["ratings"] == [D1, D2]
+    assert seen["predict"] == [([2, 3], float(D2.day))]
+    assert out["pwhl_game_predictions"]["as_of_date"].to_list() == [D2, D2]
+    assert out["pwhl_team_ratings"]["as_of_date"].unique().to_list() == [D2]
+
+
+@pytest.fixture
+def gh(monkeypatch):
+    state = {"remote": {}, "calls": []}
+
+    def fake_gh(args):
+        state["calls"].append(args[:2])
+        if args[:2] == ["release", "upload"]:
+            path = an.Path(args[3])
+            state["remote"][path.name] = an._sha256(path)
+        return ""
+
+    monkeypatch.setattr(an, "_gh", fake_gh)
+    monkeypatch.setattr(an, "release_digests", lambda tag, repo: dict(state["remote"]))
+    monkeypatch.setattr(an, "upload_release_sidecars", lambda tag, **kw: state["calls"].append(["sidecars"]))
+    monkeypatch.setattr(an, "_sdv_py_source", lambda: "sportsdataverse/sportsdataverse-py@abcdef1234567890")
+    monkeypatch.setattr(an, "_producer_source", lambda: "sportsdataverse/fastRhockey-pwhl-data@0")
+    return state
+
+
+def _built(tmp_path, tag, season, value=1.0):
+    df = pl.DataFrame({"season": [season], "team": ["Boston"], "v": [value]})
+    an.write_tag_season(df, tmp_path, tag, season, stamped_at=dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc))
+
+
+def test_upload_manifest_last_then_skip_when_unchanged(tmp_path, gh):
+    tag = "pwhl_team_ratings"
+    _built(tmp_path, tag, 2025)
+    sent = an.upload_tag(tmp_path, tag, [2025])
+    assert sent == [f"{tag}_2025.rds", f"{tag}_2025.csv", f"{tag}_2025.parquet", f"{tag}_manifest.json"]
+    assert gh["calls"][-1] == ["sidecars"]
+    m = json.loads((tmp_path / tag / f"{tag}_manifest.json").read_text(encoding="utf-8"))
+    assert m["seasons"]["2025"]["rows"] == 1 and m["version"] == "abcdef123456"
+    gh["calls"].clear()
+    _built(tmp_path, tag, 2025)  # rebuilt: same parquet, new rds write time
+    assert an.upload_tag(tmp_path, tag, [2025]) == []
+    assert gh["calls"] == []
+
+
+def test_dry_run_uploads_nothing(tmp_path, gh):
+    tag = "pwhl_game_predictions"
+    _built(tmp_path, tag, 2025)
+    assert an.upload_tag(tmp_path, tag, [2025], dry_run=True)[-1] == f"{tag}_manifest.json"
+    assert gh["remote"] == {} and ["sidecars"] not in gh["calls"]

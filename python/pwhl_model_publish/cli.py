@@ -38,19 +38,24 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="write parquet + card, skip the upload",
     )
+    from pwhl_model_publish import analytics
+
+    analytics.add_parser(sub)
     return ap
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    if args.cmd == "analytics":
+        from pwhl_model_publish import analytics
+
+        return analytics.run(args)
     if args.cmd == "xg":
         results = build_xg(_seasons(args.seasons), args.out, pbp_dir=args.pbp_dir)
         write_xg_card(results, args.out)
         total = sum(r["rows"] for r in results)
         if args.build_only:
-            print(
-                f"xg: built seasons={len(results)} rows={total} -> {args.out} (build-only)"
-            )
+            print(f"xg: built seasons={len(results)} rows={total} -> {args.out} (build-only)")
             return 0
         res = upload_artifacts(
             args.out,
@@ -62,8 +67,6 @@ def main(argv=None) -> int:
         created = " (created release)" if res.get("created_release") else ""
         print(
             f"publish: seasons={len(results)} rows={total} uploaded={res['uploaded']} "
-            f"-> {args.repo}:{res['tag']}"
-            + created
-            + (" (dry-run)" if args.dry_run else "")
+            f"-> {args.repo}:{res['tag']}" + created + (" (dry-run)" if args.dry_run else "")
         )
     return 0
