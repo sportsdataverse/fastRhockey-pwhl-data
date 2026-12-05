@@ -8,7 +8,7 @@ Authors@R: c(
   )
 Description: A utility to scrape and load play-by-play data
     and statistics from the Professional Women's Hockey League <https://www.thepwhl.com/>.
-License: MIT + file LICENSE
+License: CC BY 4.0
 URL: https://fastRhockey.sportsdataverse.org/,
     https://github.com/sportsdataverse/fastRhockey
 BugReports: https://github.com/sportsdataverse/fastRhockey/issues
