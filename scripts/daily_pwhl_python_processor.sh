@@ -1,4 +1,10 @@
 #!/bin/bash
+# RETIRED 2026-12-10 (owner, needs-me NM-0295): GitHub Actions
+# .github/workflows/daily_pwhl_python.yml is the only PWHL publisher, and
+# sdv-orch no longer schedules this script (sdv-orch#14). Kept for manual
+# reference only; on the droplet it also lacks PYTHONPATH=python, so it cannot
+# import the stages. Do not reschedule it alongside the workflow.
+#
 # Compile PWHL datasets with the Python compiler (python/pwhl_data_build).
 #
 # Drop-in replacement for daily_pwhl_R_processor.sh: same -s/-e contract, same

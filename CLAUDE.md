@@ -94,9 +94,7 @@ pwhl/                                # Committed compiled output (consumed by fa
   team_box/{rds,parquet}/
   game_summary/{rds,parquet}/
   rosters/{rds,parquet}/
-  schedules/{rds,parquet}/
-  pwhl_schedule_master.{rds,parquet} # Combined schedule across all seasons
-  pwhl_games_in_data_repo.{rds,parquet}  # Index of games with PBP compiled
+  schedules/{rds,parquet}/           # also pwhl_schedule_master + pwhl_games_in_data_repo (all seasons)
 logs/                                # Per-season run logs (fastRhockey_pwhl_data_logfile_{year}.log)
 .github/workflows/
   daily_pwhl.yml                     # Cron + repository_dispatch + workflow_dispatch entry

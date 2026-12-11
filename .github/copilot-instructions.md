@@ -52,9 +52,7 @@ Output paths the compiler writes under:
 - `pwhl/team_box/{rds,parquet}/team_box_{end_year}.{ext}`
 - `pwhl/game_summary/{rds,parquet}/game_info_{end_year}.{ext}`
 - `pwhl/rosters/{rds,parquet}/`
-- `pwhl/schedules/{rds,parquet}/`
-- `pwhl/pwhl_schedule_master.{rds,parquet}` — combined schedule
-- `pwhl/pwhl_games_in_data_repo.{rds,parquet}` — index of games with PBP compiled
+- `pwhl/schedules/{rds,parquet}/` — per season, plus `pwhl_schedule_master` (combined schedule) and `pwhl_games_in_data_repo` (index of games with PBP compiled)
 
 ## Code Style
 
