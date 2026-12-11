@@ -104,16 +104,18 @@ def write_dataset(
     season_year: int,
     data_type: str | None = None,
     timestamp: datetime | None = None,
+    stem: str | None = None,
 ) -> dict[str, Path]:
     """Write ``{out_dir}/{key}/{parquet,rds,csv}/{prefix}_{season}.*``.
 
     ``data_type`` is stamped as the rds's ``fastRhockey_type`` (R's
     ``make_fastRhockey_data(df, type, timestamp)``); it defaults to the key's
     registry description. ``timestamp`` defaults to now (R passes ``Sys.time()``)
-    and is injectable so tests can assert a fixed value.
+    and is injectable so tests can assert a fixed value. ``stem`` replaces
+    ``{prefix}_{season}`` for a file with no season in its name (the schedule master).
     """
     flat = cast_ids_int64(flatten_nested(df))
-    stem = f"{prefix}_{season_year}"
+    stem = stem or f"{prefix}_{season_year}"
     paths: dict[str, Path] = {}
     for sub in ("parquet", "rds", "csv"):
         (out_dir / key / sub).mkdir(parents=True, exist_ok=True)

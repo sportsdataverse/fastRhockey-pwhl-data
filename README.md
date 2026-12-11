@@ -24,7 +24,7 @@ flowchart TB;
     subgraph B[fastRhockey-pwhl-data];
         direction TB;
         B1[scripts/daily_pwhl_R_processor.sh]-->B2[R/pwhl_data_creation.R];
-        B3[scripts/daily_pwhl_python_processor.sh]-->B4[python/pwhl_data_01_pbp_creation.py ... 15_publish.py];
+        B3[scripts/daily_pwhl_python_processor.sh]-->B4[python/pwhl_data_01_pbp_creation.py ... 17_publish.py];
         B5[scripts/pwhl_models.sh]-->B6[python/pwhl_model_01_xg_pbp.py];
     end;
 
@@ -209,7 +209,9 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/pwhl_data_12_shots_by_period_creation.py`
 - `python/pwhl_data_13_shootout_creation.py`
 - `python/pwhl_data_14_player_box_creation.py`
-- `python/pwhl_data_15_publish.py`
+- `python/pwhl_data_15_rosters_creation.py`
+- `python/pwhl_data_16_schedules_creation.py`
+- `python/pwhl_data_17_publish.py`
 - `python/pwhl_model_01_xg_pbp.py`
 
 Model release tags published from here: `pwhl_xg_pbp`

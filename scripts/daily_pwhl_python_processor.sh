@@ -121,7 +121,7 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
 
         # Publish only what compiled. Uploading is idempotent (--clobber), so a
         # partial season still ships the datasets that built.
-        "${PYBIN}" -m pwhl_data_02_publish -s "${i}" --out-dir "${OUT_DIR}"
+        "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}"
 
         sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl || PUSH_RC=1
     } 2>&1 | tee "$TMPLOG"

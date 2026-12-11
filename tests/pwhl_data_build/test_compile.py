@@ -109,9 +109,9 @@ def test_rds_carries_the_make_fastRhockey_data_stamp(tmp_path: Path) -> None:
 
 def test_every_key_has_a_type_label() -> None:
     """A dataset with no label would stamp its bare key as the printed header."""
-    from pwhl_data_build.config import TYPES
+    from pwhl_data_build.config import DERIVED_KEYS, TYPES
 
-    assert set(TYPES) == set(ALL_KEYS)
+    assert set(TYPES) == set(ALL_KEYS) | set(DERIVED_KEYS)
     assert all(v.startswith("PWHL ") for v in TYPES.values())
 
 

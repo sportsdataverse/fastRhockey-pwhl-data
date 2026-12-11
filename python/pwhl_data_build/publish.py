@@ -17,7 +17,7 @@ from pathlib import Path
 
 from sportsdataverse.release import upload_release_sidecars
 
-from pwhl_data_build.config import OUTPUTS
+from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,8 @@ PKG_FUNCTION: dict[str, str] = {
     "pwhl_goalie_boxscores": "fastRhockey::load_pwhl_goalie_boxscores()",
     "pwhl_officials": "fastRhockey::load_pwhl_officials()",
     "pwhl_pbp": "fastRhockey::load_pwhl_pbp()",
+    "pwhl_rosters": "fastRhockey::load_pwhl_rosters()",
+    "pwhl_schedules": "fastRhockey::load_pwhl_schedules()",
     "pwhl_penalty_summary": "fastRhockey::load_pwhl_penalty_summary()",
     "pwhl_player_boxscores": "fastRhockey::load_pwhl_player_boxscores()",
     "pwhl_scoring_summary": "fastRhockey::load_pwhl_scoring_summary()",
@@ -75,14 +77,19 @@ def _upload(args: list[str], what: str, tag: str) -> None:
 def publish_season(
     out_dir: str | Path, season_year: int, *, repo: str = _REPO, dry_run: bool = False
 ) -> list[tuple[str, str]]:
-    """Upload every present ``{prefix}_{season}.{parquet,rds,csv}`` to its tag."""
+    """Upload every present ``{prefix}_{season}.{parquet,rds,csv}`` to its tag.
+
+    The schedules key also ships the cross-season master files the schedules stage
+    writes beside the season file (``SCHEDULE_MASTER_STEMS``).
+    """
     out = Path(out_dir)
     done: list[tuple[str, str]] = []
     checked: dict[str, bool] = {}
     for key, (prefix, tag) in OUTPUTS.items():
         uploaded = 0
-        for ext in _RELEASE_EXTS:
-            path = out / key / ext / f"{prefix}_{season_year}.{ext}"
+        stems = [f"{prefix}_{season_year}", *(SCHEDULE_MASTER_STEMS if key == "schedules" else ())]
+        for stem, ext in ((st, ext) for st in stems for ext in _RELEASE_EXTS):
+            path = out / key / ext / f"{stem}.{ext}"
             if not path.exists():
                 continue
             if dry_run:
