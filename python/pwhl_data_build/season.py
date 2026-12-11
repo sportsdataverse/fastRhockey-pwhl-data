@@ -119,14 +119,17 @@ FIRST_SEASON = 2024  # the PWHL's first season (2023-24)
 def schedule_master(
     out_dir: str | Path, season_year: int, current: pl.DataFrame
 ) -> tuple[pl.DataFrame, pl.DataFrame] | None:
-    """R's cross-season master: every season's schedule, newest game first.
+    """R's cross-season master: every season's schedule, sorted by game_date descending.
 
     Like R's ``list.files("pwhl/schedules/rds")``, it binds EVERY season file in the
     output tree, later seasons included, so rebuilding an old season keeps the newer
     ones; ``current`` replaces its own season. A season from FIRST_SEASON through the
-    newest one that is not on disk comes from the published release. If any season
-    can't be found, returns None so the caller writes no master rather than publish a
-    truncated one over a complete one. Returns ``(master, games_in_data_repo)``.
+    newest one that is not on disk comes from the published release, and so does
+    any later season the release has (a fresh output dir rebuilding an old season).
+    ``game_date`` is text such as "Wed, Nov 26", so the sort, like R's arrange(),
+    is not chronological. If a season up to the newest known one can't be found,
+    returns None so the caller writes no master rather than publish a truncated one
+    over a complete one. Returns ``(master, games_in_data_repo)``.
     """
     pq_dir = Path(out_dir) / "schedules" / "parquet"
     local = {
@@ -135,15 +138,21 @@ def schedule_master(
         if (m := re.fullmatch(r"pwhl_schedule_(\d{4})\.parquet", f.name))
     }
     frames = [current]
-    for yr in range(FIRST_SEASON, max([season_year, *local]) + 1):
-        if yr == season_year:
-            continue
-        stem = f"pwhl_schedule_{yr}.parquet"
-        raw = local[yr].read_bytes() if yr in local else _read_bytes(f"{RELEASE_BASE}/pwhl_schedules", stem)
-        if raw is None:
-            log.error("schedule master: %s is neither on disk nor on the release; master not written", stem)
-            return None
-        frames.append(read_r_parquet(raw))
+    top = max([season_year, *local])
+    yr = FIRST_SEASON
+    while True:
+        if yr != season_year:
+            stem = f"pwhl_schedule_{yr}.parquet"
+            raw = local[yr].read_bytes() if yr in local else _read_bytes(f"{RELEASE_BASE}/pwhl_schedules", stem)
+            if raw is None:
+                if yr <= top:  # a gap below the newest known season: never publish a master with a hole
+                    log.error("schedule master: %s is neither on disk nor on the release; master not written", stem)
+                    return None
+                break  # past the newest season the release has
+            frames.append(read_r_parquet(raw))
+        elif yr > top:
+            break
+        yr += 1
     # ids are String in the R-era files and Int64 in ours: unify before the bind
     master = (
         pl.concat([cast_ids_int64(f) for f in frames], how="diagonal_relaxed")

@@ -115,3 +115,26 @@ def test_a_missing_season_writes_no_master(tmp_path: Path, monkeypatch) -> None:
     _write_season(d, 2026, 9)  # 2024 and 2025 neither on disk nor on the release
     monkeypatch.setattr(S, "_read_bytes", lambda root, rel: None)
     assert S.schedule_master(tmp_path, 2027, pl.read_parquet(d / "pwhl_schedule_2026.parquet")) is None
+
+
+def test_a_fresh_out_dir_still_binds_later_seasons_from_the_release(tmp_path: Path, monkeypatch) -> None:
+    """Rebuilding 2025 into an empty dir must still pull 2026 (and stop at the first season the release lacks)."""
+    rel = tmp_path / "rel"
+    rel.mkdir()
+    for yr, gid in ((2024, 1), (2026, 9)):
+        _write_season(rel, yr, gid)
+    asked: list[str] = []
+
+    def fake(root, name):
+        asked.append(name)
+        f = rel / name
+        return f.read_bytes() if f.exists() else None
+
+    monkeypatch.setattr(S, "_read_bytes", fake)
+    out = tmp_path / "out"
+    current = pl.DataFrame(
+        {"game_id": [5], "season": [2025], "game_date": ["2025-01-01"], **{c: [True] for c in S.SCHEDULE_FLAGS}}
+    )
+    master, _ = S.schedule_master(out, 2025, current)
+    assert sorted(master["season"].unique().to_list()) == [2024, 2025, 2026]
+    assert asked[-1] == "pwhl_schedule_2027.parquet"  # probed one past the newest, then stopped

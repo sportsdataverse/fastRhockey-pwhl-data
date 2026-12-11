@@ -122,7 +122,8 @@ jobs:
           for y in $(seq ${{ steps.years.outputs.start }} ${{ steps.years.outputs.end }}); do
             # Track B: --raw-root defaults to raw.githubusercontent — schedule + finals over HTTP
             # One numbered creation stage per dataset family (generated
-            # from the config DATASETS registry).
+            # from the config DATASETS registry, plus the derived rosters
+            # and schedules stages 15-16).
             # the job runs in python/ (defaults.run.working-directory), so glob from there
             for f in pwhl_data_[0-9][0-9]_*_creation.py; do
               mod=$(basename "$f" .py)
