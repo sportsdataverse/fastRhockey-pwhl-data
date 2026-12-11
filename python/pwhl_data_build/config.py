@@ -98,12 +98,34 @@ PLAYER_BOX_DESC = "PWHL player boxscores"
 # Every key that gets compiled + published (direct blocks + the derived one).
 ALL_KEYS: list[str] = [key for key, *_ in DATASETS] + [PLAYER_BOX[0]]
 
-# key -> (file_prefix, release_tag), including the derived player_box.
-OUTPUTS: dict[str, tuple[str, str]] = {
-    key: (prefix, tag) for key, _field, prefix, tag, _desc in DATASETS
-} | {PLAYER_BOX[0]: (PLAYER_BOX[1], PLAYER_BOX[2])}
+# Season-level datasets derived after the compile, not from a final.json block
+# (R's STEP 4 + STEP 5): (key, file_prefix, release_tag, description).
+#   rosters   -- the season's distinct game_rosters rows, minus game_id/starting/status
+#   schedules -- the raw schedule plus one availability flag per dataset
+DERIVED: list[tuple[str, str, str, str]] = [
+    ("rosters", "rosters", "pwhl_rosters", "PWHL rosters"),
+    ("schedules", "pwhl_schedule", "pwhl_schedules", "PWHL schedule"),
+]
+DERIVED_KEYS: list[str] = [key for key, *_ in DERIVED]
+
+#: Cross-season files the schedules stage also writes to the pwhl_schedules tag.
+SCHEDULE_MASTER_STEMS: tuple[str, str] = ("pwhl_schedule_master", "pwhl_games_in_data_repo")
+#: Their rds type stamps, as R labeled them.
+SCHEDULE_MASTER_TYPES: dict[str, str] = {
+    "pwhl_schedule_master": "PWHL schedules",
+    "pwhl_games_in_data_repo": "PWHL games available in fastRhockey data repo",
+}
+
+# key -> (file_prefix, release_tag), including the derived datasets.
+OUTPUTS: dict[str, tuple[str, str]] = (
+    {key: (prefix, tag) for key, _field, prefix, tag, _desc in DATASETS}
+    | {PLAYER_BOX[0]: (PLAYER_BOX[1], PLAYER_BOX[2])}
+    | {key: (prefix, tag) for key, prefix, tag, _desc in DERIVED}
+)
 
 # key -> fastRhockey_type stamped on the rds.
-TYPES: dict[str, str] = {key: desc for key, _f, _p, _t, desc in DATASETS} | {
-    PLAYER_BOX[0]: PLAYER_BOX_DESC
-}
+TYPES: dict[str, str] = (
+    {key: desc for key, _f, _p, _t, desc in DATASETS}
+    | {PLAYER_BOX[0]: PLAYER_BOX_DESC}
+    | {key: desc for key, _p, _t, desc in DERIVED}
+)

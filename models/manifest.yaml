@@ -82,7 +82,15 @@ data_pipelines:
     stage: python/pwhl_data_14_player_box_creation.py
     wraps: pwhl_data_build.season --families player_box
     workflow: daily_pwhl_python.yml
+  rosters:
+    stage: python/pwhl_data_15_rosters_creation.py
+    wraps: pwhl_data_build.season --families rosters
+    workflow: daily_pwhl_python.yml
+  schedules:
+    stage: python/pwhl_data_16_schedules_creation.py
+    wraps: pwhl_data_build.season --families schedules
+    workflow: daily_pwhl_python.yml
   publish:
-    stage: python/pwhl_data_15_publish.py
+    stage: python/pwhl_data_17_publish.py
     wraps: pwhl_data_build.publish.publish_season
     workflow: daily_pwhl_python.yml
