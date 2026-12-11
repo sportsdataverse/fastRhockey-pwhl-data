@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
@@ -22,7 +23,7 @@ from pathlib import Path
 import polars as pl
 
 from pwhl_data_build.build import build_season
-from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS
+from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS, SCHEDULE_MASTER_TYPES
 from pwhl_data_build.io import cast_ids_int64, write_dataset
 
 log = logging.getLogger(__name__)
@@ -108,42 +109,48 @@ def derive_schedule(sched: pl.DataFrame, season: dict[str, pl.DataFrame]) -> pl.
         return df["game_id"].cast(pl.Int64, strict=False).drop_nulls().unique().to_list()
 
     flags = [gid.is_in(ids(key)).alias(col) for col, key in SCHEDULE_FLAGS.items()]
-    return sched.with_columns(flags).unique(maintain_order=True).sort("game_date", descending=True, nulls_last=True)
+    return sched.with_columns(flags).unique(maintain_order=True).sort("game_date", descending=True, nulls_last=True, maintain_order=True)
 
 
 RELEASE_BASE = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 FIRST_SEASON = 2024  # the PWHL's first season (2023-24)
 
 
-def schedule_master(out_dir: str | Path, season_year: int, current: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+def schedule_master(
+    out_dir: str | Path, season_year: int, current: pl.DataFrame
+) -> tuple[pl.DataFrame, pl.DataFrame] | None:
     """R's cross-season master: every season's schedule, newest game first.
 
-    ``current`` is this run's season. Every other season comes from this run's own
-    output when present (a multi-season run), else from the published release, so a
-    one-season daily run still rebuilds the whole master. A season with neither is
-    skipped with a warning. Returns ``(master, games_in_data_repo)``, the latter the
-    games that have play-by-play.
+    Like R's ``list.files("pwhl/schedules/rds")``, it binds EVERY season file in the
+    output tree, later seasons included, so rebuilding an old season keeps the newer
+    ones; ``current`` replaces its own season. A season from FIRST_SEASON through the
+    newest one that is not on disk comes from the published release. If any season
+    can't be found, returns None so the caller writes no master rather than publish a
+    truncated one over a complete one. Returns ``(master, games_in_data_repo)``.
     """
-    out = Path(out_dir)
+    pq_dir = Path(out_dir) / "schedules" / "parquet"
+    local = {
+        int(m.group(1)): f
+        for f in (pq_dir.glob("pwhl_schedule_*.parquet") if pq_dir.is_dir() else [])
+        if (m := re.fullmatch(r"pwhl_schedule_(\d{4})\.parquet", f.name))
+    }
     frames = [current]
-    for yr in range(FIRST_SEASON, season_year):
+    for yr in range(FIRST_SEASON, max([season_year, *local]) + 1):
+        if yr == season_year:
+            continue
         stem = f"pwhl_schedule_{yr}.parquet"
-        local = out / "schedules" / "parquet" / stem
-        if local.exists():
-            frames.append(pl.read_parquet(local))
-            continue
-        raw = _read_bytes(f"{RELEASE_BASE}/pwhl_schedules", stem)
+        raw = local[yr].read_bytes() if yr in local else _read_bytes(f"{RELEASE_BASE}/pwhl_schedules", stem)
         if raw is None:
-            log.warning("schedule master: no %s locally or on the release; skipped", stem)
-            continue
+            log.error("schedule master: %s is neither on disk nor on the release; master not written", stem)
+            return None
         frames.append(read_r_parquet(raw))
     # ids are String in the R-era files and Int64 in ours: unify before the bind
     master = (
         pl.concat([cast_ids_int64(f) for f in frames], how="diagonal_relaxed")
         .unique(subset=["game_id"], keep="first", maintain_order=True)
-        .sort("game_date", descending=True, nulls_last=True)
+        .sort("game_date", descending=True, nulls_last=True, maintain_order=True)
     )
-    return master, master.filter(pl.col("PBP"))
+    return master, master.filter(pl.col("PBP") == True)  # noqa: E712 -- null drops out, as R's PBP == TRUE
 
 
 def iter_final(raw_root: str | Path, game_ids: list[str]) -> Iterator[dict]:
@@ -213,9 +220,9 @@ def main(argv: list[str] | None = None) -> int:
         season = {k: v for k, v in season.items() if k in args.families}
     written = write_datasets(season, args.out, args.season)
     if "schedules" in season:
-        master, in_repo = schedule_master(args.out, args.season, season["schedules"])
-        for stem, df in zip(SCHEDULE_MASTER_STEMS, (master, in_repo)):
-            write_dataset(df, Path(args.out), "schedules", "", args.season, stem=stem)
+        built = schedule_master(args.out, args.season, season["schedules"])
+        for stem, df in zip(SCHEDULE_MASTER_STEMS, built or ()):
+            write_dataset(df, Path(args.out), "schedules", "", args.season, data_type=SCHEDULE_MASTER_TYPES[stem], stem=stem)
             written[stem] = df.height
     for key, n in sorted(written.items()):
         log.info("%s: %d rows", key, n)

@@ -110,6 +110,11 @@ DERIVED_KEYS: list[str] = [key for key, *_ in DERIVED]
 
 #: Cross-season files the schedules stage also writes to the pwhl_schedules tag.
 SCHEDULE_MASTER_STEMS: tuple[str, str] = ("pwhl_schedule_master", "pwhl_games_in_data_repo")
+#: Their rds type stamps, as R labeled them.
+SCHEDULE_MASTER_TYPES: dict[str, str] = {
+    "pwhl_schedule_master": "PWHL schedules",
+    "pwhl_games_in_data_repo": "PWHL games available in fastRhockey data repo",
+}
 
 # key -> (file_prefix, release_tag), including the derived datasets.
 OUTPUTS: dict[str, tuple[str, str]] = (

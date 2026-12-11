@@ -9,7 +9,7 @@ the datasets that built. Single home: models/manifest.yaml.
 Usage::
 
     python -m pwhl_data_17_publish -s 2026 [--out-dir pwhl] [--dry-run]
-    scripts/pwhl_data.sh 15
+    scripts/pwhl_data.sh 17
 """
 
 from __future__ import annotations

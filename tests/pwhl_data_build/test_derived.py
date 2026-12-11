@@ -86,3 +86,32 @@ def test_publish_ships_the_schedule_master_with_the_season(tmp_path: Path) -> No
     done = publish_season(tmp_path, 2027, dry_run=True)
     assert sorted(n for _t, n in done) == sorted(f"{s}.parquet" for s in ("pwhl_schedule_2027", *SCHEDULE_MASTER_STEMS))
     assert {t for t, _n in done} == {"pwhl_schedules"}
+
+
+def _write_season(d: Path, yr: int, gid: int) -> None:
+    flags = {c: [True] for c in S.SCHEDULE_FLAGS}
+    pl.DataFrame({"game_id": [gid], "season": [yr], "game_date": [f"{yr}-01-01"], **flags}).write_parquet(
+        d / f"pwhl_schedule_{yr}.parquet"
+    )
+
+
+def test_rebuilding_an_old_season_keeps_the_later_ones(tmp_path: Path, monkeypatch) -> None:
+    """R binds every season file on disk; binding only up to the built season truncated the master."""
+    d = tmp_path / "schedules" / "parquet"
+    d.mkdir(parents=True)
+    for yr, gid in ((2024, 1), (2025, 5), (2026, 9)):
+        _write_season(d, yr, gid)
+    (d / "pwhl_schedule_master.parquet").write_bytes(b"not a season file")  # must not be globbed
+    monkeypatch.setattr(S, "_read_bytes", lambda root, rel: None)
+    current = pl.read_parquet(d / "pwhl_schedule_2025.parquet").with_columns(game_id=pl.lit(6, dtype=pl.Int64))
+    master, _ = S.schedule_master(tmp_path, 2025, current)
+    assert master["season"].unique().sort().to_list() == [2024, 2025, 2026]
+    assert 6 in master["game_id"].to_list() and 5 not in master["game_id"].to_list()  # current replaces its season
+
+
+def test_a_missing_season_writes_no_master(tmp_path: Path, monkeypatch) -> None:
+    d = tmp_path / "schedules" / "parquet"
+    d.mkdir(parents=True)
+    _write_season(d, 2026, 9)  # 2024 and 2025 neither on disk nor on the release
+    monkeypatch.setattr(S, "_read_bytes", lambda root, rel: None)
+    assert S.schedule_master(tmp_path, 2027, pl.read_parquet(d / "pwhl_schedule_2026.parquet")) is None
