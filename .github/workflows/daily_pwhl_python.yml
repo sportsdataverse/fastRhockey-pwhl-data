@@ -117,6 +117,12 @@ jobs:
           [ "$START" -le "$END" ] || { echo "start $START after end $END" >&2; exit 1; }
           echo "start=$START" >> "$GITHUB_OUTPUT"; echo "end=$END" >> "$GITHUB_OUTPUT"
 
+      # The publish guard treats a release asset uploaded after this moment as newer
+      # than ours: the droplet's daily_pwhl_python_processor.sh publishes to the same
+      # tags (owner, NM-0295). Taken before the compile reads any raw input.
+      - name: Record run start
+        run: echo "RUN_STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
+
       - name: Compile season datasets
         run: |
           for y in $(seq ${{ steps.years.outputs.start }} ${{ steps.years.outputs.end }}); do
@@ -139,7 +145,7 @@ jobs:
         run: |
           uv run python -m pwhl_data_17_publish \
             -s ${{ steps.years.outputs.start }} -e ${{ steps.years.outputs.end }} \
-            --out-dir "$GITHUB_WORKSPACE/pwhl"
+            --out-dir "$GITHUB_WORKSPACE/pwhl" --run-started "$RUN_STARTED"
 
       - name: Plan the uploads (publish=false)
         if: ${{ github.event.inputs.publish == 'false' }}

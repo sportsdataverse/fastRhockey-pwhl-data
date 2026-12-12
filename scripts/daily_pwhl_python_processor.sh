@@ -1,9 +1,11 @@
 #!/bin/bash
-# RETIRED 2026-12-10 (owner, needs-me NM-0295): GitHub Actions
-# .github/workflows/daily_pwhl_python.yml is the only PWHL publisher, and
-# sdv-orch no longer schedules this script (sdv-orch#14). Kept for manual
-# reference only; on the droplet it also lacks PYTHONPATH=python, so it cannot
-# import the stages. Do not reschedule it alongside the workflow.
+# SECOND PUBLISHER (owner 2026-12-11, needs-me NM-0295): this droplet script and
+# GitHub Actions .github/workflows/daily_pwhl_python.yml both publish to the same
+# pwhl_* release tags. They stay safe together because each upload compares
+# first (python/pwhl_data_build/publish.py skip_reason): an identical asset is
+# skipped, and an asset the other publisher uploaded after this run started is
+# left alone. On a conflicting git push the rebase keeps origin's copy for the
+# same reason (sdv_commit_push, -X ours).
 #
 # Compile PWHL datasets with the Python compiler (python/pwhl_data_build).
 #
@@ -52,7 +54,9 @@ sdv_commit_push() {
     fi
     echo "push rejected (attempt $attempt); syncing with origin"
     git fetch --quiet origin main || true
-    if ! git rebase --merge origin/main >/dev/null 2>&1; then
+    # -X ours = keep origin's side of a conflicting file: with two publishers, a
+    # commit that landed after this run's pull is the newer build (see header).
+    if ! git rebase --merge -X ours origin/main >/dev/null 2>&1; then
       git rebase --abort >/dev/null 2>&1 || true
       echo "::error ::cannot rebase onto origin/main for: $msg"
       return 1
@@ -84,9 +88,13 @@ OUT_DIR="${REPO_DIR}/pwhl"
 # `uv run`. sdv-orch invokes this from a systemd unit, whose PATH is the systemd
 # default (/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin) and does
 # NOT include /root/.local/bin where uv lives -- so `uv` exits 127 there while
-# working fine in an interactive shell. The venv interpreter needs no PATH lookup
-# and no cwd games (pwhl_data_build is installed into it).
-PYBIN="${PWHL_PYBIN:-${REPO_DIR}/python/.venv/bin/python}"
+# working fine in an interactive shell. The venv is the repo-root one `uv sync`
+# builds (pyproject.toml is at the root; python/.venv is a stale pre-move copy).
+PYBIN="${PWHL_PYBIN:-${REPO_DIR}/.venv/bin/python}"
+# The numbered stages are top-level modules in python/, not installed: put them on
+# the path, as scripts/pwhl_data.sh does. Without it every stage died with
+# "No module named pwhl_data_01_pbp_creation" from 2026-09-01 on.
+export PYTHONPATH="${REPO_DIR}/python${PYTHONPATH:+:${PYTHONPATH}}"
 
 # Fail before touching git if the upstream checkout isn't where we expect. A
 # missing raw root would otherwise compile zero games and "succeed", quietly
@@ -97,7 +105,7 @@ if [ ! -d "${RAW_ROOT}/pwhl/json/final" ]; then
 fi
 
 if [ ! -x "${PYBIN}" ]; then
-    echo "::error ::python venv not found at ${PYBIN} -- run 'uv sync' in ${REPO_DIR}/python"
+    echo "::error ::python venv not found at ${PYBIN} -- run 'uv sync' in ${REPO_DIR}"
     exit 1
 fi
 
@@ -109,6 +117,9 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
     LOGFILE="logs/fastRhockey_pwhl_data_logfile_${i}.log"
     TMPLOG=$(mktemp "/tmp/fastRhockey_pwhl_data_logfile_${i}.XXXXXX.log")
     echo "=== Processing PWHL data for season $i (Python) ==="
+    # Taken before the pull and the compile read any input: the publish guard
+    # treats a remote asset uploaded after this moment as newer than ours.
+    RUN_STARTED=$(date -u +%s)
 
     # Tee inside the block writes to /tmp (untracked) so the `git pull` calls
     # don't trip over their own log output being written to a tracked file.
@@ -123,11 +134,12 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
             "${PYBIN}" -m "${mod}" \
                 -s "$i" --raw-root "${RAW_ROOT}" --out "${OUT_DIR}" || COMPILE_RC_I=$?
         done
+        # Publish only what compiled. Uploading is idempotent (unchanged assets are
+        # skipped, the rest --clobber), so a partial season still ships the
+        # datasets that built.
+        "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}" \
+            --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
         echo "COMPILE_RC=${COMPILE_RC_I}" > "/tmp/_pwhl_compile_rc_${i}"
-
-        # Publish only what compiled. Uploading is idempotent (--clobber), so a
-        # partial season still ships the datasets that built.
-        "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}"
 
         sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl || PUSH_RC=1
     } 2>&1 | tee "$TMPLOG"
@@ -145,7 +157,7 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
     # Surface a failed compile rather than masking it with a successful push;
     # finish the remaining seasons first.
     if [ "${COMPILE_RC:-0}" != "0" ]; then
-        echo "::error ::pwhl_data family creation stages for season $i exited with code ${COMPILE_RC}"
+        echo "::error ::pwhl_data compile or publish for season $i exited with code ${COMPILE_RC}"
         ANY_FAILED=1
     fi
 done

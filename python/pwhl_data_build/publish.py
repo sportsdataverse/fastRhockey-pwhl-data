@@ -7,12 +7,26 @@ so rds/csv are not committed to this repo.
 
 Release tags must pre-exist (R behaviour: warn + skip rather than auto-create),
 so a typo in a tag never silently creates a stray release.
+
+Two publishers write these tags: GitHub Actions ``daily_pwhl_python.yml`` and the
+sdv-data droplet's ``scripts/daily_pwhl_python_processor.sh`` (owner, NM-0295).
+Each upload is compare-before-upload against the tag's current asset list:
+
+* same sha256 as the remote asset -> skip (re-runs are no-ops);
+* remote asset uploaded after this run started -> skip. The other run may have
+  read newer raw than this one did, so it is treated as the newer build;
+* otherwise upload with ``--clobber``. The remote landed before this run began,
+  so the run that built it read raw before this one did: ours is at least as new.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import subprocess
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sportsdataverse.release import upload_release_sidecars
@@ -58,8 +72,38 @@ def _run(args: list[str], timeout: int = 600) -> subprocess.CompletedProcess:
     )
 
 
-def release_exists(tag: str, repo: str = _REPO) -> bool:
-    return _run(["release", "view", tag, "--repo", repo]).returncode == 0
+def release_assets(tag: str, repo: str = _REPO) -> dict[str, dict] | None:
+    """Asset name -> ``{updated_at, digest}`` on a release, or None if the tag is missing."""
+    res = _run(
+        ["api", f"repos/{repo}/releases/tags/{tag}", "--jq", "[.assets[] | {name, updated_at, digest}]"]
+    )
+    if res.returncode != 0:
+        return None
+    return {a["name"]: a for a in json.loads(res.stdout or "[]")}
+
+
+def _sha256(path: Path) -> str:
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -> str | None:
+    """Why ``path`` must not overwrite ``remote`` (None = upload it).
+
+    ``run_started`` is when this publisher's run began, before it read any raw
+    input; None falls back to the file's mtime (a manual publish of a tree built
+    earlier). shortcut: the asset list is read once per tag, so an upload by the
+    other publisher in the seconds between that read and ours still clobbers;
+    a lock across GitHub Actions and the droplet would close it, if it ever bites.
+    """
+    if remote is None:
+        return None
+    if remote.get("digest") and remote["digest"] == _sha256(path):
+        return "unchanged"
+    since = run_started or datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    remote_at = datetime.fromisoformat(remote["updated_at"].replace("Z", "+00:00"))
+    if remote_at > since:
+        return f"remote uploaded {remote['updated_at']}, after this run started"
+    return None
 
 
 def publish_file(path: Path, tag: str, *, repo: str = _REPO) -> None:
@@ -67,24 +111,39 @@ def publish_file(path: Path, tag: str, *, repo: str = _REPO) -> None:
     _upload(["release", "upload", tag, str(path), "--repo", repo, "--clobber"], path.name, tag)
 
 
-def _upload(args: list[str], what: str, tag: str) -> None:
-    """One ``gh release upload`` -- the chokepoint the sidecar stamp shares."""
-    res = _run(args)
-    if res.returncode != 0:
-        raise RuntimeError(f"gh release upload failed for {what} -> {tag}: {res.stderr.strip()}")
+def _upload(args: list[str], what: str, tag: str, attempts: int = 3) -> None:
+    """One ``gh release upload`` -- the chokepoint the sidecar stamp shares.
+
+    Retried like R's ``purrr::insistently``: a 502 mid ``--clobber`` (run
+    48916091050) can delete the old asset and fail the new one, leaving the tag
+    without it until the next run.
+    """
+    for attempt in range(1, attempts + 1):
+        res = _run(args)
+        if res.returncode == 0:
+            return
+        if attempt < attempts:
+            time.sleep(10 * attempt)
+    raise RuntimeError(f"gh release upload failed for {what} -> {tag}: {res.stderr.strip()}")
 
 
 def publish_season(
-    out_dir: str | Path, season_year: int, *, repo: str = _REPO, dry_run: bool = False
+    out_dir: str | Path,
+    season_year: int,
+    *,
+    repo: str = _REPO,
+    dry_run: bool = False,
+    run_started: datetime | None = None,
 ) -> list[tuple[str, str]]:
     """Upload every present ``{prefix}_{season}.{parquet,rds,csv}`` to its tag.
 
     The schedules key also ships the cross-season master files the schedules stage
-    writes beside the season file (``SCHEDULE_MASTER_STEMS``).
+    writes beside the season file (``SCHEDULE_MASTER_STEMS``). Assets the remote
+    already holds, or holds newer, are skipped (``skip_reason``).
     """
     out = Path(out_dir)
     done: list[tuple[str, str]] = []
-    checked: dict[str, bool] = {}
+    checked: dict[str, dict[str, dict] | None] = {}
     for key, (prefix, tag) in OUTPUTS.items():
         uploaded = 0
         stems = [f"{prefix}_{season_year}", *(SCHEDULE_MASTER_STEMS if key == "schedules" else ())]
@@ -96,13 +155,18 @@ def publish_season(
                 print(f"[dry-run] {path.name} -> {repo}@{tag}")
                 done.append((tag, path.name))
                 continue
-            # existence-checked once per tag per run (R caches this too)
+            # asset list read once per tag per run (R caches existence too)
             if tag not in checked:
-                checked[tag] = release_exists(tag, repo)
-            if not checked[tag]:
+                checked[tag] = release_assets(tag, repo)
+            assets = checked[tag]
+            if assets is None:
                 log.warning(
                     "release tag %s missing on %s — skipping %s", tag, repo, path.name
                 )
+                continue
+            reason = skip_reason(path, assets.get(path.name), run_started)
+            if reason:
+                print(f"skip {path.name} -> {tag}: {reason}")
                 continue
             publish_file(path, tag, repo=repo)
             uploaded += 1

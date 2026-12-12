@@ -46,6 +46,7 @@ def test_publish_season_stamps_each_tag_last(tmp_path, monkeypatch):
     class _Ok:
         returncode = 0
         stderr = ""
+        stdout = "[]"
 
     def _fake_run(args, timeout=600):
         calls.append(args)
@@ -72,6 +73,7 @@ def test_no_files_means_no_stamp(tmp_path, monkeypatch):
     class _Ok:
         returncode = 0
         stderr = ""
+        stdout = "[]"
 
     monkeypatch.setattr(publish, "_run", lambda args, timeout=600: (calls.append(args), _Ok())[1])
     publish.publish_season(tmp_path, 2025)
@@ -90,6 +92,7 @@ def test_stamped_sidecars_carry_the_loader_and_a_timestamp(tmp_path, monkeypatch
     class _Ok:
         returncode = 0
         stderr = ""
+        stdout = "[]"
 
     def _fake_run(args, timeout=600):
         if args[:2] == ["release", "upload"]:
@@ -115,6 +118,7 @@ def test_every_mapping_reaches_the_sidecar_verbatim(tmp_path, monkeypatch, tag, 
     class _Ok:
         returncode = 0
         stderr = ""
+        stdout = "[]"
 
     def _fake_run(args, timeout=600):
         if args[:2] == ["release", "upload"]:

@@ -95,7 +95,7 @@ fastRhockey-pwhl-data/
 │   └── … 3 more
 ├── scripts/   # bash drivers (the daily/weekly entry points)
 │   ├── daily_pwhl_R_processor.sh
-│   ├── daily_pwhl_python_processor.sh   # retired 2026-12-10; GitHub Actions publishes
+│   ├── daily_pwhl_python_processor.sh   # droplet second publisher beside daily_pwhl_python.yml
 │   ├── pwhl_data.sh
 │   ├── pwhl_models.sh
 │   └── render_model_docs.sh
