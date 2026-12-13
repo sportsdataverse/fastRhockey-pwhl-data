@@ -72,13 +72,45 @@ def _run(args: list[str], timeout: int = 600) -> subprocess.CompletedProcess:
     )
 
 
+def _gh(args: list[str], attempts: int = 3, *, final_404: bool = False) -> subprocess.CompletedProcess:
+    """``gh`` with retries, like R's ``purrr::insistently``.
+
+    A 502 in the middle of ``--clobber`` (run 48916091050) can delete the old
+    asset and fail the new one, leaving the tag without it. ``final_404``: a 404
+    is an answer (no such tag) and returns at once; for an upload it is a fault
+    worth retrying (the other publisher deleted the asset our --clobber targeted).
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            res = _run(args)
+        except subprocess.TimeoutExpired as exc:
+            res = subprocess.CompletedProcess(exc.cmd, 1, "", f"timed out after {exc.timeout}s")
+        if res.returncode == 0 or (final_404 and _is_404(res)):
+            return res
+        if attempt < attempts:
+            time.sleep(10 * attempt)
+    return res
+
+
+def _is_404(res: subprocess.CompletedProcess) -> bool:
+    return "HTTP 404" in (res.stderr or "")
+
+
 def release_assets(tag: str, repo: str = _REPO) -> dict[str, dict] | None:
-    """Asset name -> ``{updated_at, digest}`` on a release, or None if the tag is missing."""
-    res = _run(
-        ["api", f"repos/{repo}/releases/tags/{tag}", "--jq", "[.assets[] | {name, updated_at, digest}]"]
+    """Asset name -> ``{updated_at, digest}`` on a release, or None if the tag is missing.
+
+    Any other ``gh`` failure (auth, rate limit, 5xx) raises: reading it as a
+    missing tag would skip every upload and still exit 0. The release object
+    lists every asset (830 on nba_stats_synergy, same as the paginated endpoint).
+    """
+    res = _gh(
+        ["api", f"repos/{repo}/releases/tags/{tag}", "--jq", "[.assets[] | {name, updated_at, digest}]"],
+        final_404=True,
     )
     if res.returncode != 0:
-        return None
+        if _is_404(res):
+            return None
+        raise RuntimeError(f"gh api could not list {repo}@{tag}: {res.stderr.strip()}")
     return {a["name"]: a for a in json.loads(res.stdout or "[]")}
 
 
@@ -90,18 +122,27 @@ def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -
     """Why ``path`` must not overwrite ``remote`` (None = upload it).
 
     ``run_started`` is when this publisher's run began, before it read any raw
-    input; None falls back to the file's mtime (a manual publish of a tree built
-    earlier). shortcut: the asset list is read once per tag, so an upload by the
-    other publisher in the seconds between that read and ours still clobbers;
-    a lock across GitHub Actions and the droplet would close it, if it ever bites.
+    input. A file older than that was not built by this run (a stage failed and
+    left last night's copy, or git checked it out) and is never published. None
+    falls back to the file's mtime (a manual publish of a tree built earlier).
+
+    Times compare as GitHub's clock (``updated_at``) against this host's (NTP on
+    the droplet and the runners); ``>=`` because ``run_started`` is whole seconds.
+
+    shortcut: the asset list is read right before each upload, so only an upload
+    by the other publisher in the seconds between that read and ours still
+    clobbers; a lock across GitHub Actions and the droplet would close it, if it
+    ever bites.
     """
+    built = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    if run_started is not None and built < run_started:
+        return "not rebuilt by this run"
     if remote is None:
         return None
     if remote.get("digest") and remote["digest"] == _sha256(path):
         return "unchanged"
-    since = run_started or datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
     remote_at = datetime.fromisoformat(remote["updated_at"].replace("Z", "+00:00"))
-    if remote_at > since:
+    if remote_at >= (run_started or built):
         return f"remote uploaded {remote['updated_at']}, after this run started"
     return None
 
@@ -111,20 +152,11 @@ def publish_file(path: Path, tag: str, *, repo: str = _REPO) -> None:
     _upload(["release", "upload", tag, str(path), "--repo", repo, "--clobber"], path.name, tag)
 
 
-def _upload(args: list[str], what: str, tag: str, attempts: int = 3) -> None:
-    """One ``gh release upload`` -- the chokepoint the sidecar stamp shares.
-
-    Retried like R's ``purrr::insistently``: a 502 mid ``--clobber`` (run
-    48916091050) can delete the old asset and fail the new one, leaving the tag
-    without it until the next run.
-    """
-    for attempt in range(1, attempts + 1):
-        res = _run(args)
-        if res.returncode == 0:
-            return
-        if attempt < attempts:
-            time.sleep(10 * attempt)
-    raise RuntimeError(f"gh release upload failed for {what} -> {tag}: {res.stderr.strip()}")
+def _upload(args: list[str], what: str, tag: str) -> None:
+    """One ``gh release upload`` -- the chokepoint the sidecar stamp shares."""
+    res = _gh(args)
+    if res.returncode != 0:
+        raise RuntimeError(f"gh release upload failed for {what} -> {tag}: {res.stderr.strip()}")
 
 
 def publish_season(
@@ -143,7 +175,6 @@ def publish_season(
     """
     out = Path(out_dir)
     done: list[tuple[str, str]] = []
-    checked: dict[str, dict[str, dict] | None] = {}
     for key, (prefix, tag) in OUTPUTS.items():
         uploaded = 0
         stems = [f"{prefix}_{season_year}", *(SCHEDULE_MASTER_STEMS if key == "schedules" else ())]
@@ -155,10 +186,8 @@ def publish_season(
                 print(f"[dry-run] {path.name} -> {repo}@{tag}")
                 done.append((tag, path.name))
                 continue
-            # asset list read once per tag per run (R caches existence too)
-            if tag not in checked:
-                checked[tag] = release_assets(tag, repo)
-            assets = checked[tag]
+            # read per file, not per tag: the other publisher may upload mid-tag
+            assets = release_assets(tag, repo)
             if assets is None:
                 log.warning(
                     "release tag %s missing on %s — skipping %s", tag, repo, path.name

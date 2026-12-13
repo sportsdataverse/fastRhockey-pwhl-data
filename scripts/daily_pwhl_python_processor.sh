@@ -117,9 +117,7 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
     LOGFILE="logs/fastRhockey_pwhl_data_logfile_${i}.log"
     TMPLOG=$(mktemp "/tmp/fastRhockey_pwhl_data_logfile_${i}.XXXXXX.log")
     echo "=== Processing PWHL data for season $i (Python) ==="
-    # Taken before the pull and the compile read any input: the publish guard
-    # treats a remote asset uploaded after this moment as newer than ours.
-    RUN_STARTED=$(date -u +%s)
+    RCFILE=$(mktemp "/tmp/_pwhl_rc_${i}.XXXXXX")
 
     # Tee inside the block writes to /tmp (untracked) so the `git pull` calls
     # don't trip over their own log output being written to a tracked file.
@@ -127,6 +125,18 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
         git pull >> /dev/null
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
+        # Build from raw as new as origin's: GitHub Actions reads origin live, and the
+        # publish guard assumes a later run read newer raw. A failed pull (diverged,
+        # or the :40 git_pull sweep in the same repo) fails the season, not a stale build.
+        if ! git -C "${RAW_ROOT}" pull --ff-only --quiet; then
+            echo "::error ::cannot fast-forward ${RAW_ROOT}; not building from stale raw"
+            echo "COMPILE_RC=1" > "${RCFILE}"
+            exit 1  # leaves this subshell only; the season is reported failed below
+        fi
+        # After both pulls (a pulled parquet is not this run's build) and before the
+        # compile reads raw: the publish guard treats a remote asset uploaded after
+        # this moment as newer than ours, and skips local files older than it.
+        RUN_STARTED=$(date -u +%s)
 
         COMPILE_RC_I=0
         for f in python/pwhl_data_[0-9][0-9]_*_creation.py; do
@@ -139,13 +149,19 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
         # datasets that built.
         "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}" \
             --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
-        echo "COMPILE_RC=${COMPILE_RC_I}" > "/tmp/_pwhl_compile_rc_${i}"
+        echo "COMPILE_RC=${COMPILE_RC_I}" > "${RCFILE}"
 
-        sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl || PUSH_RC=1
+        # this block runs in a subshell (it feeds tee): hand the push status out
+        # through the rc file, as COMPILE_RC does -- a bare PUSH_RC=1 here was lost
+        sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl \
+            || echo "PUSH_RC=1" >> "${RCFILE}"
     } 2>&1 | tee "$TMPLOG"
 
-    COMPILE_RC=$(sed 's/COMPILE_RC=//' "/tmp/_pwhl_compile_rc_${i}" 2>/dev/null)
-    rm -f "/tmp/_pwhl_compile_rc_${i}"
+    # no COMPILE_RC line = the block died early: a failure, never a default 0
+    COMPILE_RC=$(sed -n 's/^COMPILE_RC=//p' "${RCFILE}")
+    COMPILE_RC=${COMPILE_RC:-missing}
+    grep -q '^PUSH_RC=1' "${RCFILE}" && PUSH_RC=1
+    rm -f "${RCFILE}"
 
     cp "$TMPLOG" "$LOGFILE"
     git stash -u --quiet 2>/dev/null || true
@@ -156,7 +172,7 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
 
     # Surface a failed compile rather than masking it with a successful push;
     # finish the remaining seasons first.
-    if [ "${COMPILE_RC:-0}" != "0" ]; then
+    if [ "${COMPILE_RC}" != "0" ]; then
         echo "::error ::pwhl_data compile or publish for season $i exited with code ${COMPILE_RC}"
         ANY_FAILED=1
     fi

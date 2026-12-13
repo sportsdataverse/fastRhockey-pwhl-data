@@ -74,7 +74,7 @@ jobs:
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
-          cache-dependency-glob: python/uv.lock
+          cache-dependency-glob: uv.lock
 
       - name: Sync deps
         run: uv sync
@@ -168,5 +168,20 @@ jobs:
           git commit -m "PWHL Data Updated (Start: ${{ steps.years.outputs.start }} End: ${{ steps.years.outputs.end }})" || echo "no changes"
           # persist-credentials:false on checkout — authenticate the push explicitly so the
           # write token isn't left in the runner's git config for later steps to reuse.
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "HEAD:${GITHUB_REF_NAME}" || echo "nothing to push"
+          # The droplet's daily_pwhl_python_processor.sh pushes here too (NM-0295). A
+          # rejected push rebases and retries; -X ours keeps origin's side of a conflicting
+          # parquet, because a commit that landed after this job's checkout is the newer
+          # build (same rule as the release guard). Swallowing the rejection left main stale.
+          for attempt in 1 2 3; do
+            # main, not GITHUB_REF_NAME: the checkout is pinned to main, so a dispatch
+            # from another branch must not push main's build onto that branch
+            if git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+                "HEAD:main"; then
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt); rebasing onto origin/main"
+            git fetch --quiet origin main
+            git rebase --merge -X ours FETCH_HEAD || { git rebase --abort; exit 1; }
+          done
+          echo "::error ::push still rejected after 3 attempts"
+          exit 1
