@@ -122,7 +122,12 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
     # Tee inside the block writes to /tmp (untracked) so the `git pull` calls
     # don't trip over their own log output being written to a tracked file.
     {
-        git pull >> /dev/null
+        # A failed pull would build with stale compiler code: fail the season instead.
+        if ! git pull >> /dev/null; then
+            echo "::error ::git pull failed in ${REPO_DIR}; not building on a stale tree"
+            echo "COMPILE_RC=1" > "${RCFILE}"
+            exit 1  # leaves this subshell only; the season is reported failed below
+        fi
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
         # After the data pull (a pulled parquet is not this run's build) and before
@@ -145,17 +150,24 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
             "${PYBIN}" -m "${mod}" \
                 -s "$i" --raw-root "${RAW_ROOT}" --out "${OUT_DIR}" || COMPILE_RC_I=$?
         done
-        # Publish only what compiled. Uploading is idempotent (unchanged assets are
-        # skipped, the rest --clobber), so a partial season still ships the
-        # datasets that built.
-        "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}" \
-            --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
+        # Publish and commit only a season whose every stage succeeded, as the Actions
+        # publisher does: a stage that died mid-write can leave a truncated file or
+        # one format of a dataset rebuilt and the others not. Uploading is idempotent
+        # (unchanged assets are skipped, the rest --clobber).
+        if [ "${COMPILE_RC_I}" = "0" ]; then
+            "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}" \
+                --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
+        else
+            echo "::warning ::a stage failed for season $i; not publishing or committing it"
+        fi
         echo "COMPILE_RC=${COMPILE_RC_I}" > "${RCFILE}"
 
         # this block runs in a subshell (it feeds tee): hand the push status out
         # through the rc file, as COMPILE_RC does -- a bare PUSH_RC=1 here was lost
-        sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl \
-            || echo "PUSH_RC=1" >> "${RCFILE}"
+        if [ "${COMPILE_RC_I}" = "0" ]; then
+            sdv_commit_push "PWHL Data Updated (Start: $i End: $i)" pwhl \
+                || echo "PUSH_RC=1" >> "${RCFILE}"
+        fi
     } 2>&1 | tee "$TMPLOG"
 
     # no COMPILE_RC line = the block died early: a failure, never a default 0

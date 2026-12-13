@@ -26,7 +26,7 @@ import json
 import logging
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sportsdataverse.release import upload_release_sidecars
@@ -115,7 +115,11 @@ def release_assets(tag: str, repo: str = _REPO) -> dict[str, dict] | None:
 
 
 def _sha256(path: Path) -> str:
-    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return "sha256:" + h.hexdigest()
 
 
 def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -> str | None:
@@ -135,7 +139,9 @@ def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -
     ever bites.
     """
     built = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
-    if run_started is not None and built < run_started:
+    # run_started is whole seconds, so a file checked out or pulled later in that
+    # same second still looks newer; a real build takes longer than a second
+    if run_started is not None and built < run_started + timedelta(seconds=1):
         return "not rebuilt by this run"
     if remote is None:
         return None

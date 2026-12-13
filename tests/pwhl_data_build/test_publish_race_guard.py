@@ -151,6 +151,14 @@ def test_file_not_rebuilt_this_run_is_never_published(tmp_path, monkeypatch) -> 
     assert _uploaded(calls) == []
 
 
+def test_file_touched_in_the_run_start_second_is_not_a_build(tmp_path, monkeypatch) -> None:
+    """A pull in the same whole second as RUN_STARTED leaves a fractional mtime past it."""
+    _stage(tmp_path, built_at=RUN_STARTED.replace(microsecond=700_000))
+    calls = _fake_gh(monkeypatch, [])
+    assert publish.publish_season(tmp_path, 2027, run_started=RUN_STARTED) == []
+    assert _uploaded(calls) == []
+
+
 def test_no_run_start_falls_back_to_the_file_mtime(tmp_path) -> None:
     path = _stage(tmp_path)  # built 08:01
     assert publish.skip_reason(path, {"updated_at": "2026-12-12T08:02:00Z", "digest": None}, None)
