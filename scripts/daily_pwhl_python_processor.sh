@@ -125,6 +125,11 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
         git pull >> /dev/null
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
+        # After the data pull (a pulled parquet is not this run's build) and before
+        # the raw pull and the compile read raw: the publish guard treats a remote
+        # asset uploaded after this moment as newer than ours, and skips local files
+        # older than it.
+        RUN_STARTED=$(date -u +%s)
         # Build from raw as new as origin's: GitHub Actions reads origin live, and the
         # publish guard assumes a later run read newer raw. A failed pull (diverged,
         # or the :40 git_pull sweep in the same repo) fails the season, not a stale build.
@@ -133,10 +138,6 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
             echo "COMPILE_RC=1" > "${RCFILE}"
             exit 1  # leaves this subshell only; the season is reported failed below
         fi
-        # After both pulls (a pulled parquet is not this run's build) and before the
-        # compile reads raw: the publish guard treats a remote asset uploaded after
-        # this moment as newer than ours, and skips local files older than it.
-        RUN_STARTED=$(date -u +%s)
 
         COMPILE_RC_I=0
         for f in python/pwhl_data_[0-9][0-9]_*_creation.py; do
