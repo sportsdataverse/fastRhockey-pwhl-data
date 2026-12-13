@@ -233,8 +233,9 @@ def publish_season(
                 uploaded += 1
                 done.append((tag, path.name))
         # our own bytes already on the tag + nothing uploaded: an earlier run of
-        # this build may have died before its stamp (a newer remote is the other
-        # publisher's to stamp)
+        # this build may have died before its stamp. This can also restamp over the
+        # other publisher's upload whose stamp is still in flight: harmless, both
+        # stamps say "now".
         stale = False
         if unchanged and not uploaded:
             assets = release_assets(tag, repo)

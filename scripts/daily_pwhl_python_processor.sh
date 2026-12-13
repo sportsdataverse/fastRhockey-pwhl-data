@@ -159,6 +159,9 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
                 --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
         else
             echo "::warning ::a stage failed for season $i; not publishing or committing it"
+            # Drop the partial build from the tree: left modified, it would come back
+            # through the stash pop below and make every later run's `git pull` refuse.
+            git checkout -- pwhl && git clean -fdq -- pwhl
         fi
         echo "COMPILE_RC=${COMPILE_RC_I}" > "${RCFILE}"
 
