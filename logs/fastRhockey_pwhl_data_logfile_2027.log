@@ -1,16 +1,35 @@
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_01_pbp_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_02_shifts_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_03_skater_box_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_04_goalie_box_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_05_team_box_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_06_game_info_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_07_game_rosters_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_08_scoring_summary_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_09_penalty_summary_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_10_three_stars_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_11_officials_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_12_shots_by_period_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_13_shootout_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_14_player_box_creation
-/mnt/sdv_repos/fastRhockey-pwhl-data/python/.venv/bin/python: No module named pwhl_data_02_publish
-nothing to commit for: PWHL Data Updated (Start: 2027 End: 2027)
+2026-12-13 03:00:39,296 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:00:40,456 [INFO] pbp: 2670 rows
+2026-12-13 03:00:44,063 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:00:45,026 [INFO] shifts: 10523 rows
+2026-12-13 03:00:48,802 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:00:49,272 [INFO] skater_box: 531 rows
+2026-12-13 03:00:52,494 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:00:52,923 [INFO] goalie_box: 56 rows
+2026-12-13 03:00:56,598 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:00:57,056 [INFO] team_box: 28 rows
+2026-12-13 03:01:00,510 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:00,950 [INFO] game_info: 14 rows
+2026-12-13 03:01:04,698 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:05,138 [INFO] game_rosters: 587 rows
+2026-12-13 03:01:08,532 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:08,939 [INFO] scoring_summary: 68 rows
+2026-12-13 03:01:12,089 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:12,458 [INFO] penalty_summary: 89 rows
+2026-12-13 03:01:15,530 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:15,935 [INFO] three_stars: 42 rows
+2026-12-13 03:01:19,118 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:19,513 [INFO] officials: 56 rows
+2026-12-13 03:01:22,422 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:22,783 [INFO] shots_by_period: 45 rows
+2026-12-13 03:01:25,994 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:29,309 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:29,714 [INFO] player_box: 587 rows
+2026-12-13 03:01:32,770 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:33,152 [INFO] rosters: 420 rows
+2026-12-13 03:01:36,295 [INFO] season 2027: 180 games in schedule
+2026-12-13 03:01:36,937 [INFO] pwhl_games_in_data_repo: 334 rows
+2026-12-13 03:01:36,937 [INFO] pwhl_schedule_master: 500 rows
+2026-12-13 03:01:36,937 [INFO] schedules: 180 rows
+2027: 51 assets uploaded
+pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
