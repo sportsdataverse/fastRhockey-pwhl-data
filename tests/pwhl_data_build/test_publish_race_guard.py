@@ -80,7 +80,13 @@ def test_older_remote_asset_is_replaced(tmp_path, monkeypatch) -> None:
 def test_identical_asset_is_a_no_op_even_when_older(tmp_path, monkeypatch) -> None:
     path = _stage(tmp_path)
     digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
-    calls = _fake_gh(monkeypatch, [{"name": NAME, "updated_at": "2026-12-01T00:00:00Z", "digest": digest}])
+    calls = _fake_gh(
+        monkeypatch,
+        [
+            {"name": NAME, "updated_at": "2026-12-01T00:00:00Z", "digest": digest},
+            {"name": "timestamp.json", "updated_at": "2026-12-01T00:00:05Z", "digest": None},
+        ],
+    )
     assert publish.publish_season(tmp_path, 2027, run_started=RUN_STARTED) == []
     assert _uploaded(calls) == []
 
@@ -208,3 +214,50 @@ def test_upload_raises_once_retries_run_out(monkeypatch) -> None:
     with pytest.raises(RuntimeError, match="upload failed"):
         publish._upload(["release", "upload", TAG, NAME], NAME, TAG)
     assert len(calls) == 3
+
+
+def test_retry_rechecks_the_remote_before_clobbering(tmp_path, monkeypatch) -> None:
+    """The other publisher can land a newer asset while we back off from a failed upload."""
+    _stage(tmp_path)
+    lists = iter([[], [{"name": NAME, "updated_at": "2026-12-12T08:03:00Z", "digest": "sha256:other"}], []])
+    calls: list[list[str]] = []
+
+    def run(args, timeout=600):
+        calls.append(args)
+        if args[0] == "api":
+            return _Res(0, json.dumps(next(lists)))
+        return _Res(1, stderr="HTTP 502: Server Error")  # the one upload attempt fails
+
+    monkeypatch.setattr(publish, "_run", run)
+    monkeypatch.setattr(publish.time, "sleep", lambda s: None)
+    assert publish.publish_season(tmp_path, 2027, run_started=RUN_STARTED) == []
+    assert len(_uploaded(calls)) == 1  # no retry over the newer asset
+
+
+def test_rerun_repairs_sidecars_a_crash_left_behind(tmp_path, monkeypatch) -> None:
+    """Data landed, the stamp did not: the rerun skips the data but restamps."""
+    path = _stage(tmp_path)
+    digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    calls = _fake_gh(
+        monkeypatch,
+        [
+            {"name": NAME, "updated_at": "2026-12-12T08:02:00Z", "digest": digest},
+            {"name": "timestamp.json", "updated_at": "2026-12-11T08:02:00Z", "digest": None},
+        ],
+    )
+    assert publish.publish_season(tmp_path, 2027, run_started=RUN_STARTED) == []
+    assert "timestamp.json" in _uploaded(calls) and NAME not in _uploaded(calls)
+
+
+def test_consistent_no_op_run_does_not_restamp(tmp_path, monkeypatch) -> None:
+    path = _stage(tmp_path)
+    digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    calls = _fake_gh(
+        monkeypatch,
+        [
+            {"name": NAME, "updated_at": "2026-12-12T08:02:00Z", "digest": digest},
+            {"name": "timestamp.json", "updated_at": "2026-12-12T08:02:05Z", "digest": None},
+        ],
+    )
+    assert publish.publish_season(tmp_path, 2027, run_started=RUN_STARTED) == []
+    assert _uploaded(calls) == []

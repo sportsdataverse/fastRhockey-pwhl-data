@@ -37,6 +37,7 @@ log = logging.getLogger(__name__)
 
 _REPO = "sportsdataverse/sportsdataverse-data"
 _RELEASE_EXTS: tuple[str, ...] = ("parquet", "rds", "csv")
+_SIDECAR_PREFIXES: tuple[str, ...] = ("timestamp.", "package_function.")
 
 #: Release sidecar metadata. Every published tag carries package_function.txt/.json
 #: naming the loader a consumer reads it through -- the half of R's
@@ -153,16 +154,49 @@ def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -
     return None
 
 
-def publish_file(path: Path, tag: str, *, repo: str = _REPO) -> None:
-    """Upload one artifact to a release tag (clobbering any prior asset)."""
-    _upload(["release", "upload", tag, str(path), "--repo", repo, "--clobber"], path.name, tag)
-
-
 def _upload(args: list[str], what: str, tag: str) -> None:
     """One ``gh release upload`` -- the chokepoint the sidecar stamp shares."""
     res = _gh(args)
     if res.returncode != 0:
         raise RuntimeError(f"gh release upload failed for {what} -> {tag}: {res.stderr.strip()}")
+
+
+def _sidecars_stale(assets: dict[str, dict]) -> bool:
+    """A data asset landed after the tag's timestamp.json (or it is missing).
+
+    A run that died between its last data upload and the stamp leaves this; the
+    rerun skips every asset as unchanged and would otherwise never repair it.
+    """
+    data = [a["updated_at"] for n, a in assets.items() if not n.startswith(_SIDECAR_PREFIXES) and a["updated_at"]]
+    if not data:
+        return False
+    stamp = assets.get("timestamp.json")
+    return stamp is None or stamp["updated_at"] < max(data)  # ISO-8601 Z strings sort as times
+
+
+def _publish_one(path: Path, tag: str, repo: str, run_started: datetime | None, attempts: int = 3) -> str | None:
+    """Upload ``path`` if ``skip_reason`` allows, re-checking before every retry.
+
+    Returns "uploaded", the skip reason, or None if the tag is missing. The
+    check is inside the retry loop: the other publisher may land a newer asset
+    while we back off, and a retry must not clobber it.
+    """
+    for attempt in range(1, attempts + 1):
+        # read per file, not per tag: the other publisher may upload mid-tag
+        assets = release_assets(tag, repo)
+        if assets is None:
+            log.warning("release tag %s missing on %s — skipping %s", tag, repo, path.name)
+            return None
+        reason = skip_reason(path, assets.get(path.name), run_started)
+        if reason:
+            print(f"skip {path.name} -> {tag}: {reason}")
+            return reason
+        res = _gh(["release", "upload", tag, str(path), "--repo", repo, "--clobber"], attempts=1)
+        if res.returncode == 0:
+            return "uploaded"
+        if attempt < attempts:
+            time.sleep(10 * attempt)
+    raise RuntimeError(f"gh release upload failed for {path.name} -> {tag}: {res.stderr.strip()}")
 
 
 def publish_season(
@@ -183,6 +217,7 @@ def publish_season(
     done: list[tuple[str, str]] = []
     for key, (prefix, tag) in OUTPUTS.items():
         uploaded = 0
+        unchanged = False
         stems = [f"{prefix}_{season_year}", *(SCHEDULE_MASTER_STEMS if key == "schedules" else ())]
         for stem, ext in ((st, ext) for st in stems for ext in _RELEASE_EXTS):
             path = out / key / ext / f"{stem}.{ext}"
@@ -192,24 +227,22 @@ def publish_season(
                 print(f"[dry-run] {path.name} -> {repo}@{tag}")
                 done.append((tag, path.name))
                 continue
-            # read per file, not per tag: the other publisher may upload mid-tag
+            outcome = _publish_one(path, tag, repo, run_started)
+            unchanged = unchanged or outcome == "unchanged"
+            if outcome == "uploaded":
+                uploaded += 1
+                done.append((tag, path.name))
+        # our own bytes already on the tag + nothing uploaded: an earlier run of
+        # this build may have died before its stamp (a newer remote is the other
+        # publisher's to stamp)
+        stale = False
+        if unchanged and not uploaded:
             assets = release_assets(tag, repo)
-            if assets is None:
-                log.warning(
-                    "release tag %s missing on %s — skipping %s", tag, repo, path.name
-                )
-                continue
-            reason = skip_reason(path, assets.get(path.name), run_started)
-            if reason:
-                print(f"skip {path.name} -> {tag}: {reason}")
-                continue
-            publish_file(path, tag, repo=repo)
-            uploaded += 1
-            done.append((tag, path.name))
+            stale = assets is not None and _sidecars_stale(assets)
         # stamp LAST so the timestamp describes a finished upload, and only when
-        # something actually uploaded -- a stamp on a no-op run would claim data
-        # moved when it did not
-        if uploaded:
+        # something uploaded or an earlier run died before its stamp -- a stamp on
+        # a consistent no-op run would claim data moved when it did not
+        if uploaded or stale:
             upload_release_sidecars(
                 tag,
                 runner=lambda args, _tag=tag: _upload(args, Path(args[3]).name, _tag),
