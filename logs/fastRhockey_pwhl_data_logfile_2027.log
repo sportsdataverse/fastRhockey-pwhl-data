@@ -1,35 +1,35 @@
-2026-12-13 03:00:39,296 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:00:40,456 [INFO] pbp: 2670 rows
-2026-12-13 03:00:44,063 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:00:45,026 [INFO] shifts: 10523 rows
-2026-12-13 03:00:48,802 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:00:49,272 [INFO] skater_box: 531 rows
-2026-12-13 03:00:52,494 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:00:52,923 [INFO] goalie_box: 56 rows
-2026-12-13 03:00:56,598 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:00:57,056 [INFO] team_box: 28 rows
-2026-12-13 03:01:00,510 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:00,950 [INFO] game_info: 14 rows
-2026-12-13 03:01:04,698 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:05,138 [INFO] game_rosters: 587 rows
-2026-12-13 03:01:08,532 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:08,939 [INFO] scoring_summary: 68 rows
-2026-12-13 03:01:12,089 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:12,458 [INFO] penalty_summary: 89 rows
-2026-12-13 03:01:15,530 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:15,935 [INFO] three_stars: 42 rows
-2026-12-13 03:01:19,118 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:19,513 [INFO] officials: 56 rows
-2026-12-13 03:01:22,422 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:22,783 [INFO] shots_by_period: 45 rows
-2026-12-13 03:01:25,994 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:29,309 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:29,714 [INFO] player_box: 587 rows
-2026-12-13 03:01:32,770 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:33,152 [INFO] rosters: 420 rows
-2026-12-13 03:01:36,295 [INFO] season 2027: 180 games in schedule
-2026-12-13 03:01:36,937 [INFO] pwhl_games_in_data_repo: 334 rows
-2026-12-13 03:01:36,937 [INFO] pwhl_schedule_master: 500 rows
-2026-12-13 03:01:36,937 [INFO] schedules: 180 rows
+2026-12-14 03:00:36,638 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:00:38,094 [INFO] pbp: 3052 rows
+2026-12-14 03:00:42,412 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:00:43,625 [INFO] shifts: 12225 rows
+2026-12-14 03:00:47,920 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:00:48,511 [INFO] skater_box: 607 rows
+2026-12-14 03:00:52,475 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:00:53,023 [INFO] goalie_box: 64 rows
+2026-12-14 03:00:56,825 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:00:57,319 [INFO] team_box: 32 rows
+2026-12-14 03:01:00,810 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:01,347 [INFO] game_info: 16 rows
+2026-12-14 03:01:05,497 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:06,031 [INFO] game_rosters: 671 rows
+2026-12-14 03:01:09,543 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:10,057 [INFO] scoring_summary: 78 rows
+2026-12-14 03:01:13,805 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:14,288 [INFO] penalty_summary: 106 rows
+2026-12-14 03:01:17,978 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:18,499 [INFO] three_stars: 48 rows
+2026-12-14 03:01:22,016 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:22,477 [INFO] officials: 64 rows
+2026-12-14 03:01:25,998 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:26,486 [INFO] shots_by_period: 52 rows
+2026-12-14 03:01:29,674 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:33,484 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:34,064 [INFO] player_box: 671 rows
+2026-12-14 03:01:37,570 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:38,070 [INFO] rosters: 469 rows
+2026-12-14 03:01:42,062 [INFO] season 2027: 180 games in schedule
+2026-12-14 03:01:42,869 [INFO] pwhl_games_in_data_repo: 336 rows
+2026-12-14 03:01:42,869 [INFO] pwhl_schedule_master: 500 rows
+2026-12-14 03:01:42,869 [INFO] schedules: 180 rows
 2027: 51 assets uploaded
 pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
