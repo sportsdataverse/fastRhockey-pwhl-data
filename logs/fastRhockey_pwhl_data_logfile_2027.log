@@ -1,35 +1,69 @@
-2026-12-21 03:00:41,009 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:00:43,282 [INFO] pbp: 4682 rows
-2026-12-21 03:00:47,691 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:00:49,640 [INFO] shifts: 19191 rows
-2026-12-21 03:00:54,459 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:00:55,540 [INFO] skater_box: 948 rows
-2026-12-21 03:00:59,598 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:00,459 [INFO] goalie_box: 100 rows
-2026-12-21 03:01:05,213 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:06,070 [INFO] team_box: 50 rows
-2026-12-21 03:01:10,321 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:11,341 [INFO] game_info: 25 rows
-2026-12-21 03:01:15,427 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:16,374 [INFO] game_rosters: 1048 rows
-2026-12-21 03:01:20,419 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:21,260 [INFO] scoring_summary: 119 rows
-2026-12-21 03:01:24,930 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:25,721 [INFO] penalty_summary: 153 rows
-2026-12-21 03:01:29,581 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:30,358 [INFO] three_stars: 75 rows
-2026-12-21 03:01:34,027 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:34,839 [INFO] officials: 100 rows
-2026-12-21 03:01:38,726 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:39,488 [INFO] shots_by_period: 81 rows
-2026-12-21 03:01:43,168 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:48,054 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:48,901 [INFO] player_box: 1048 rows
-2026-12-21 03:01:52,577 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:53,346 [INFO] rosters: 581 rows
-2026-12-21 03:01:57,195 [INFO] season 2027: 180 games in schedule
-2026-12-21 03:01:58,412 [INFO] pwhl_games_in_data_repo: 345 rows
-2026-12-21 03:01:58,413 [INFO] pwhl_schedule_master: 500 rows
-2026-12-21 03:01:58,413 [INFO] schedules: 180 rows
-2027: 51 assets uploaded
-pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
+2026-12-21 20:19:00,606 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:03,149 [INFO] pbp: 4682 rows
+2026-12-21 20:19:07,459 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:09,186 [INFO] shifts: 19191 rows
+2026-12-21 20:19:13,188 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:14,093 [INFO] skater_box: 948 rows
+2026-12-21 20:19:18,132 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:19,010 [INFO] goalie_box: 100 rows
+2026-12-21 20:19:22,874 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:23,662 [INFO] team_box: 50 rows
+2026-12-21 20:19:27,647 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:28,545 [INFO] game_info: 25 rows
+2026-12-21 20:19:32,341 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:33,151 [INFO] game_rosters: 1048 rows
+2026-12-21 20:19:36,468 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:37,202 [INFO] scoring_summary: 119 rows
+2026-12-21 20:19:40,818 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:41,581 [INFO] penalty_summary: 153 rows
+2026-12-21 20:19:45,200 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:45,944 [INFO] three_stars: 75 rows
+2026-12-21 20:19:49,384 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:50,131 [INFO] officials: 100 rows
+2026-12-21 20:19:53,854 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:19:54,578 [INFO] shots_by_period: 81 rows
+2026-12-21 20:19:58,129 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:20:03,357 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:20:04,425 [INFO] player_box: 1048 rows
+2026-12-21 20:20:09,133 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:20:10,098 [INFO] rosters: 581 rows
+2026-12-21 20:20:14,986 [INFO] season 2027: 180 games in schedule
+2026-12-21 20:20:16,237 [INFO] pwhl_games_in_data_repo: 345 rows
+2026-12-21 20:20:16,238 [INFO] pwhl_schedule_master: 500 rows
+2026-12-21 20:20:16,238 [INFO] schedules: 180 rows
+skip play_by_play_2027.parquet -> pwhl_pbp: unchanged
+skip play_by_play_2027.csv -> pwhl_pbp: unchanged
+skip shifts_2027.parquet -> pwhl_shifts: unchanged
+skip shifts_2027.csv -> pwhl_shifts: unchanged
+skip skater_box_2027.parquet -> pwhl_skater_boxscores: unchanged
+skip skater_box_2027.csv -> pwhl_skater_boxscores: unchanged
+skip goalie_box_2027.parquet -> pwhl_goalie_boxscores: unchanged
+skip goalie_box_2027.csv -> pwhl_goalie_boxscores: unchanged
+skip team_box_2027.parquet -> pwhl_team_boxscores: unchanged
+skip team_box_2027.csv -> pwhl_team_boxscores: unchanged
+skip game_info_2027.parquet -> pwhl_game_info: unchanged
+skip game_info_2027.csv -> pwhl_game_info: unchanged
+skip game_rosters_2027.parquet -> pwhl_game_rosters: unchanged
+skip game_rosters_2027.csv -> pwhl_game_rosters: unchanged
+skip scoring_summary_2027.parquet -> pwhl_scoring_summary: unchanged
+skip scoring_summary_2027.csv -> pwhl_scoring_summary: unchanged
+skip penalty_summary_2027.parquet -> pwhl_penalty_summary: unchanged
+skip penalty_summary_2027.csv -> pwhl_penalty_summary: unchanged
+skip three_stars_2027.parquet -> pwhl_three_stars: unchanged
+skip three_stars_2027.csv -> pwhl_three_stars: unchanged
+skip officials_2027.parquet -> pwhl_officials: unchanged
+skip officials_2027.csv -> pwhl_officials: unchanged
+skip shots_by_period_2027.parquet -> pwhl_shots_by_period: unchanged
+skip shots_by_period_2027.csv -> pwhl_shots_by_period: unchanged
+skip player_box_2027.parquet -> pwhl_player_boxscores: unchanged
+skip player_box_2027.csv -> pwhl_player_boxscores: unchanged
+skip rosters_2027.parquet -> pwhl_rosters: unchanged
+skip rosters_2027.csv -> pwhl_rosters: unchanged
+skip pwhl_schedule_2027.parquet -> pwhl_schedules: unchanged
+skip pwhl_schedule_2027.csv -> pwhl_schedules: unchanged
+skip pwhl_schedule_master.parquet -> pwhl_schedules: unchanged
+skip pwhl_schedule_master.csv -> pwhl_schedules: unchanged
+skip pwhl_games_in_data_repo.parquet -> pwhl_schedules: unchanged
+skip pwhl_games_in_data_repo.csv -> pwhl_schedules: unchanged
+2027: 17 assets uploaded
+nothing to commit for: PWHL Data Updated (Start: 2027 End: 2027)
