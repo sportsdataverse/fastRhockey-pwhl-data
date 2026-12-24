@@ -1,35 +1,35 @@
-2026-12-23 03:00:46,867 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:00:49,761 [INFO] pbp: 5054 rows
-2026-12-23 03:00:54,163 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:00:56,070 [INFO] shifts: 20627 rows
-2026-12-23 03:01:00,576 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:01,878 [INFO] skater_box: 1023 rows
-2026-12-23 03:01:06,849 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:07,959 [INFO] goalie_box: 108 rows
-2026-12-23 03:01:13,044 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:14,336 [INFO] team_box: 54 rows
-2026-12-23 03:01:19,322 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:20,421 [INFO] game_info: 27 rows
-2026-12-23 03:01:25,666 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:26,593 [INFO] game_rosters: 1131 rows
-2026-12-23 03:01:30,658 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:31,622 [INFO] scoring_summary: 128 rows
-2026-12-23 03:01:35,614 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:36,509 [INFO] penalty_summary: 166 rows
-2026-12-23 03:01:40,551 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:41,410 [INFO] three_stars: 81 rows
-2026-12-23 03:01:45,513 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:46,415 [INFO] officials: 108 rows
-2026-12-23 03:01:50,260 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:01:51,184 [INFO] shots_by_period: 87 rows
-2026-12-23 03:01:54,944 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:02:00,172 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:02:01,339 [INFO] player_box: 1131 rows
-2026-12-23 03:02:06,024 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:02:06,966 [INFO] rosters: 596 rows
-2026-12-23 03:02:11,800 [INFO] season 2027: 180 games in schedule
-2026-12-23 03:02:13,646 [INFO] pwhl_games_in_data_repo: 347 rows
-2026-12-23 03:02:13,647 [INFO] pwhl_schedule_master: 500 rows
-2026-12-23 03:02:13,647 [INFO] schedules: 180 rows
+2026-12-24 03:00:35,521 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:00:38,537 [INFO] pbp: 5426 rows
+2026-12-24 03:00:42,844 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:00:44,859 [INFO] shifts: 22267 rows
+2026-12-24 03:00:49,942 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:00:51,164 [INFO] skater_box: 1099 rows
+2026-12-24 03:00:55,225 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:00:56,210 [INFO] goalie_box: 116 rows
+2026-12-24 03:01:00,257 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:01,284 [INFO] team_box: 58 rows
+2026-12-24 03:01:05,455 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:06,466 [INFO] game_info: 29 rows
+2026-12-24 03:01:10,483 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:11,500 [INFO] game_rosters: 1215 rows
+2026-12-24 03:01:15,220 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:16,132 [INFO] scoring_summary: 140 rows
+2026-12-24 03:01:19,861 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:20,880 [INFO] penalty_summary: 184 rows
+2026-12-24 03:01:24,598 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:25,517 [INFO] three_stars: 87 rows
+2026-12-24 03:01:29,277 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:30,140 [INFO] officials: 116 rows
+2026-12-24 03:01:34,082 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:34,973 [INFO] shots_by_period: 94 rows
+2026-12-24 03:01:38,601 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:43,144 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:44,143 [INFO] player_box: 1215 rows
+2026-12-24 03:01:47,469 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:48,279 [INFO] rosters: 601 rows
+2026-12-24 03:01:51,699 [INFO] season 2027: 180 games in schedule
+2026-12-24 03:01:52,838 [INFO] pwhl_games_in_data_repo: 349 rows
+2026-12-24 03:01:52,838 [INFO] pwhl_schedule_master: 500 rows
+2026-12-24 03:01:52,838 [INFO] schedules: 180 rows
 2027: 51 assets uploaded
 pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
