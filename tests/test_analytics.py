@@ -146,6 +146,9 @@ def test_a_manifest_that_could_not_be_read_is_not_an_empty_one(monkeypatch, err)
     monkeypatch.setattr(an, "_gh", fail)
     with pytest.raises(subprocess.CalledProcessError):
         an._remote_manifest("t", "o/r")
+    monkeypatch.setattr(an, "_gh", lambda args: "")
+    with pytest.raises(ValueError):
+        an._remote_manifest("t", "o/r")
     err = "no assets match the file pattern"
     monkeypatch.setattr(an, "_gh", fail)
     assert an._remote_manifest("t", "o/r") == {}

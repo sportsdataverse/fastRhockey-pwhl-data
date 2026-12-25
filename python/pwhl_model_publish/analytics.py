@@ -35,6 +35,7 @@ import hashlib
 import importlib.metadata
 import json
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
@@ -323,7 +324,13 @@ def build(seasons: list[int], tags: set[str], out: Path, *, inputs: SeasonInputs
 
 def _gh(args: list[str]) -> str:
     """Single ``gh`` chokepoint -- tests monkeypatch this to stay offline."""
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS).stdout
+    try:
+        return subprocess.run(
+            ["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS
+        ).stdout
+    except subprocess.CalledProcessError as exc:
+        print(f"gh {' '.join(args[:3])}: {exc.stderr}", file=sys.stderr)  # the traceback leaves it out
+        raise
 
 
 def _sha256(path: Path) -> str:
