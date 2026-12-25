@@ -57,13 +57,13 @@ flowchart TB;
 
 ## **What it produces**
 
-Each release holds one file per season. A season is the year it ends in: 2027 is 2026-27. The files are also committed
-here under `pwhl/`.
+Each release holds its season files as `parquet`, `rds` and `csv`. A season is the year it ends in: 2027 is 2026-27. The
+`parquet` files of the season tables are also committed here under `pwhl/`. The expected-goals files are in the release only.
 
 | Release tag | What it holds | Seasons | R | Python |
 |---|---|---|---|---|
 | [`pwhl_pbp`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_pbp) | Every play | 2024 to current | `load_pwhl_pbp()` | `load_pwhl_pbp()` |
-| [`pwhl_xg_pbp`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_xg_pbp) | Every play, with expected goals on shots | 2024 to current | `load_pwhl_xg_pbp()` | `load_pwhl_xg_pbp()` |
+| [`pwhl_xg_pbp`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_xg_pbp) | One row per shot on net, with its expected goals | 2024 to current | `load_pwhl_xg_pbp()` | `load_pwhl_xg_pbp()` |
 | [`pwhl_schedules`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_schedules) | One row per game | 2024 to current | `load_pwhl_schedule()`, `load_pwhl_schedules()` | `load_pwhl_schedules()` |
 | [`pwhl_team_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_team_boxscores) | One row per team per game | 2024 to current | `load_pwhl_team_box()` | `load_pwhl_team_boxscores()` |
 | [`pwhl_player_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_player_boxscores) | One row per player per game | 2024 to current | `load_pwhl_player_box()` | `load_pwhl_player_boxscores()` |
@@ -105,9 +105,11 @@ pbp = load_pwhl_pbp(seasons=[2027])
 
 | Command | What it does |
 |---|---|
-| `bash scripts/daily_pwhl_python_processor.sh -s 2027 -e 2027` | Builds every table for the season range, **publishes the releases** and commits the files |
-| `bash scripts/pwhl_data.sh 02 05` | Runs the numbered stages you name. With no numbers it runs them all, and the last one, 17, **publishes** |
+| `bash scripts/daily_pwhl_python_processor.sh -s 2027 -e 2027` | Builds the season tables for the range, **publishes the releases** and commits the files |
+| `PWHL_DATA_ARGS="-s 2027" bash scripts/pwhl_data.sh 02 05` | Runs the numbered stages you name. With no numbers it runs them all, and the last one, 17, **publishes** |
 
+- **The processor needs a local copy of `fastRhockey-pwhl-raw`.** Set `PWHL_RAW_ROOT` to its folder.
+- **The expected-goals release is built separately**, by `pwhl_xg_cron.yml` or `scripts/pwhl_models.sh`.
 - **Reprocess or recreate:** a build always starts from the stored JSON in `fastRhockey-pwhl-raw` and never calls HockeyTech. To fetch a game again, run the scraper there.
 - **Python builds the data.** `scripts/daily_pwhl_R_processor.sh` runs the older R build as a fallback.
 - **Two places publish:** that script and `daily_pwhl_python.yml`. Each one skips a file that hasn't changed or that the other uploaded after it started.
