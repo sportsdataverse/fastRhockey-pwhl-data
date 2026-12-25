@@ -134,3 +134,39 @@ def test_dry_run_uploads_nothing(tmp_path, gh):
     _built(tmp_path, tag, 2025)
     assert an.upload_tag(tmp_path, tag, [2025], dry_run=True)[-1] == f"{tag}_manifest.json"
     assert gh["remote"] == {} and ["sidecars"] not in gh["calls"]
+
+
+@pytest.mark.parametrize("err", ["release not found", "gh: HTTP 502", ""])
+def test_a_manifest_that_could_not_be_read_is_not_an_empty_one(monkeypatch, err):
+    import subprocess
+
+    def fail(args):
+        raise subprocess.CalledProcessError(1, "gh", stderr=err)
+
+    monkeypatch.setattr(an, "_gh", fail)
+    with pytest.raises(subprocess.CalledProcessError):
+        an._remote_manifest("t", "o/r")
+    monkeypatch.setattr(an, "_gh", lambda args: "")
+    with pytest.raises(ValueError):
+        an._remote_manifest("t", "o/r")
+    err = "no assets match the file pattern"
+    monkeypatch.setattr(an, "_gh", fail)
+    assert an._remote_manifest("t", "o/r") == {}
+
+
+def test_a_rate_limit_whose_ids_hold_404_is_not_a_missing_release(monkeypatch):
+    import subprocess
+
+    import pytest
+    from pwhl_model_publish import analytics as mod
+
+    err = "gh: API rate limit exceeded for user ID 14043. (HTTP 403)"
+
+    def run(args, **kwargs):
+        if kwargs.get("check"):
+            raise subprocess.CalledProcessError(1, args, "", err)
+        return subprocess.CompletedProcess(args, 1, "", err)
+
+    monkeypatch.setattr(mod.subprocess, "run", run)
+    with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
+        mod.release_digests("t", "o/r")
