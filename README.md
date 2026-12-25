@@ -251,12 +251,12 @@ Model release tags published from here: `pwhl_xg_pbp`
   uv sync --frozen --dev
   uv run --no-sync pytest -q
   uv run --no-sync ruff check python tests
-  for f in scripts/*.sh; do bash -n "$f"; done
+  (for f in scripts/*.sh; do bash -n "$f" || exit 1; done)
   ```
 
 - **Secrets (names only):** `SDV_GH_TOKEN` uploads to `sportsdataverse-data`; the built-in `GITHUB_TOKEN` commits to this repository.
 - **The model registry** is [`models/REGISTRY.md`](models/REGISTRY.md). `scripts/pwhl_models.sh` runs the expected-goals stages.
-- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the commit and pull request rules; run the checks above instead of its R package steps.
 
 ## **The SportsDataverse**
 
