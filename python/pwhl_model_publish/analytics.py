@@ -339,7 +339,7 @@ def release_digests(tag: str, repo: str) -> dict[str, str] | None:
     try:
         out = _gh(["api", f"repos/{repo}/releases/tags/{tag}", "--jq", r'.assets[] | "\(.name)\t\(.digest)"'])
     except subprocess.CalledProcessError as exc:
-        if "404" in (exc.stderr or ""):
+        if "HTTP 404" in (exc.stderr or ""):
             return None
         raise
     return dict(ln.split("\t", 1) for ln in (out or "").splitlines() if "\t" in ln)
@@ -350,11 +350,15 @@ def manifest_name(tag: str) -> str:
 
 
 def _remote_manifest(tag: str, repo: str) -> dict:
+    """The manifest on the release, ``{}`` when it has none yet. Any other failure raises: read as
+    "none", it would drop the other seasons."""
     try:
         raw = _gh(["release", "download", tag, "--repo", repo, "--pattern", manifest_name(tag), "--output", "-"])
-    except subprocess.CalledProcessError:
+    except subprocess.CalledProcessError as exc:
+        if "no assets" not in (exc.stderr or ""):
+            raise
         return {}
-    return json.loads(raw) if raw.strip() else {}
+    return json.loads(raw)
 
 
 def _sdv_py_source() -> str:
