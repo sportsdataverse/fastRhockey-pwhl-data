@@ -1,28 +1,48 @@
-2026-07-22 17:32:49,504 [INFO] season 2026: 133 games in schedule
-2026-07-22 17:33:07,897 [INFO] game_info: 133 rows
-2026-07-22 17:33:07,897 [INFO] game_rosters: 5573 rows
-2026-07-22 17:33:07,897 [INFO] goalie_box: 532 rows
-2026-07-22 17:33:07,897 [INFO] officials: 532 rows
-2026-07-22 17:33:07,897 [INFO] pbp: 23838 rows
-2026-07-22 17:33:07,898 [INFO] penalty_summary: 850 rows
-2026-07-22 17:33:07,898 [INFO] player_box: 5573 rows
-2026-07-22 17:33:07,898 [INFO] scoring_summary: 602 rows
-2026-07-22 17:33:07,898 [INFO] shifts: 104487 rows
-2026-07-22 17:33:07,898 [INFO] shootout: 1 rows
-2026-07-22 17:33:07,898 [INFO] shots_by_period: 437 rows
-2026-07-22 17:33:07,898 [INFO] skater_box: 5041 rows
-2026-07-22 17:33:07,898 [INFO] team_box: 266 rows
-2026-07-22 17:33:07,898 [INFO] three_stars: 399 rows
-42 assets uploaded
-On branch main
-Your branch is up to date with 'origin/main'.
-
-Untracked files:
-  (use "git add <file>..." to include in what will be committed)
-	.omc/
-	daily_pwhl_data.out
-	python/.omc/
-
-nothing added to commit but untracked files present (use "git add" to track)
-No changes to commit
-Everything up-to-date
+2026-12-26 12:16:28,744 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:16:40,930 [INFO] pbp: 23838 rows
+2026-12-26 12:16:44,371 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:16:52,901 [INFO] shifts: 104487 rows
+2026-12-26 12:16:56,616 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:01,580 [INFO] skater_box: 5041 rows
+2026-12-26 12:17:06,208 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:11,268 [INFO] goalie_box: 532 rows
+2026-12-26 12:17:15,709 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:20,661 [INFO] team_box: 266 rows
+2026-12-26 12:17:24,708 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:29,373 [INFO] game_info: 133 rows
+2026-12-26 12:17:33,381 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:37,871 [INFO] game_rosters: 5573 rows
+2026-12-26 12:17:41,716 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:46,438 [INFO] scoring_summary: 602 rows
+2026-12-26 12:17:50,205 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:17:54,687 [INFO] penalty_summary: 850 rows
+2026-12-26 12:17:58,787 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:04,037 [INFO] three_stars: 399 rows
+2026-12-26 12:18:08,470 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:13,473 [INFO] officials: 532 rows
+2026-12-26 12:18:17,166 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:21,907 [INFO] shots_by_period: 437 rows
+2026-12-26 12:18:25,789 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:30,701 [INFO] shootout: 1 rows
+2026-12-26 12:18:35,366 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:41,117 [INFO] player_box: 5573 rows
+2026-12-26 12:18:45,598 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:18:50,746 [INFO] rosters: 691 rows
+2026-12-26 12:18:55,877 [INFO] season 2026: 133 games in schedule
+2026-12-26 12:19:00,609 [INFO] pwhl_games_in_data_repo: 349 rows
+2026-12-26 12:19:00,609 [INFO] pwhl_schedule_master: 500 rows
+2026-12-26 12:19:00,609 [INFO] schedules: 133 rows
+skip game_info_2026.parquet -> pwhl_game_info: unchanged
+skip game_info_2026.csv -> pwhl_game_info: unchanged
+skip shots_by_period_2026.parquet -> pwhl_shots_by_period: unchanged
+skip shots_by_period_2026.csv -> pwhl_shots_by_period: unchanged
+skip shootout_summary_2026.parquet -> pwhl_shootout: unchanged
+skip shootout_summary_2026.csv -> pwhl_shootout: unchanged
+skip pwhl_schedule_2026.parquet -> pwhl_schedules: unchanged
+skip pwhl_schedule_2026.csv -> pwhl_schedules: unchanged
+skip pwhl_schedule_master.parquet -> pwhl_schedules: unchanged
+skip pwhl_schedule_master.csv -> pwhl_schedules: unchanged
+skip pwhl_games_in_data_repo.parquet -> pwhl_schedules: unchanged
+skip pwhl_games_in_data_repo.csv -> pwhl_schedules: unchanged
+2026: 42 assets uploaded
+pushed: PWHL Data Updated (Start: 2026 End: 2026) (attempt 1)
