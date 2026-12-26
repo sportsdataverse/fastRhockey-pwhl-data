@@ -12,6 +12,12 @@ name: PWHL xG
 # Credential scoping: the cross-repo publish PAT (SDV_GH_TOKEN) is NOT exported
 # job-wide; it is set only on the build+publish step.
 
+# The repo-wide commit lock, shared with daily_pwhl_python.yml: the lock refresh below
+# pushes uv.lock to main. A running job is never cancelled: it uploads release assets.
+concurrency:
+  group: ${{ github.repository }}-commit
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +37,7 @@ on:
     - cron: '0 14 * 11,12 *'  # November-December
 
 permissions:
-  contents: read
+  contents: write  # the lock refresh pushes uv.lock
 
 env:
   PUBLISH_REPO: sportsdataverse/sportsdataverse-data
@@ -43,35 +49,36 @@ jobs:
       run:
         working-directory: python
     steps:
+      # main as it is when the job starts: a run that waited in the concurrency group would
+      # otherwise check out its trigger's commit and miss what the run before it pushed.
       - name: Checkout pwhl-data
         uses: actions/checkout@v5
+        with:
+          ref: main
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
-          cache-dependency-glob: python/uv.lock
+          cache-dependency-glob: uv.lock
+
+      # Moves uv.lock to sportsdataverse-py's newest main, and commits and pushes it, before the
+      # install below. It fails open: if any of that breaks, the old pin stays and the job goes on.
+      - name: Refresh the sportsdataverse-py lock
+        uses: sportsdataverse/.github/actions/sdv-lock-refresh@main
+        with:
+          push: ${{ !inputs.dry_run }}  # a dry run pushes nothing
 
       - name: Sync deps
         run: uv sync --frozen
 
-      # `pwhl_shot_xg` landed after the last PyPI release -- install from git
-      # until a release carries it.
-      # TODO: re-pin to a PyPI release once one ships `pwhl_shot_xg`.
-      - name: Install sportsdataverse from git (main)
-        run: |
-          uv pip install \
-            "sportsdataverse @ git+https://github.com/sportsdataverse/sportsdataverse-py.git@main"
-
-      # Canary. Every `uv run` below MUST pass --no-sync: a bare `uv run`
-      # re-syncs from uv.lock and silently REVERTS the git install above. This
-      # fails loudly in seconds instead of the publish dying minutes in.
+      # Canary: fails loudly in seconds instead of the publish dying minutes in.
       - name: Verify the xG surface imports
         run: |
           uv run --no-sync python -c "
           from sportsdataverse.pwhl.pwhl_xg_proxy import pwhl_shot_xg
           import importlib.metadata as md
-          print('pwhl_shot_xg OK (sportsdataverse', md.version('sportsdataverse'), 'from git@main)')
+          print('pwhl_shot_xg OK (sportsdataverse', md.version('sportsdataverse'), 'from uv.lock)')
           "
 
       # The committed pbp tree is the source of truth for which seasons exist,
