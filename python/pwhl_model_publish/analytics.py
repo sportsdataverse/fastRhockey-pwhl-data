@@ -51,8 +51,10 @@ REPO = "sportsdataverse/sportsdataverse-data"
 FIRST_SEASON = 2024
 FORMATS = ("rds", "csv", "parquet")  # parquet last: a matching parquet means its siblings finished
 PRODUCER = "python/pwhl_model_publish/analytics.py"
-#: switches to ``fastRhockey::load_{tag}()`` per tag when that loader merges
-PKG_FUNCTION: dict[str, str] = {}
+#: the R loader that reads each tag, for its ``package_function`` sidecar
+PKG_FUNCTION: dict[str, str] = {
+    t: f"fastRhockey::load_{t}()" for t in ("pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions")
+}
 GH_TIMEOUT_SECONDS = 600
 
 _RAPM_HOLD = "held: RAPM-derived; waits for the sdv-py RAPM fixes (grouped CV folds, exact ridge solve)"
@@ -101,13 +103,7 @@ ANALYTICS: tuple[Analytic, ...] = (
         _WEB_PBP_BLOCK,
     ),
     Analytic("pwhl_team_ratings", "pregame", "pwhl.pwhl_team_ratings.pwhl_team_ratings", "team x game date (as-of)"),
-    Analytic(
-        "pwhl_game_predictions",
-        "pregame",
-        "pwhl.pwhl_market.pwhl_predict_games",
-        "game (pregame)",
-        blocked="held: pwhl_predict_games returns home_win_prob NaN (not null) for a team with no prior game; waits for the sdv-py fix",
-    ),
+    Analytic("pwhl_game_predictions", "pregame", "pwhl.pwhl_market.pwhl_predict_games", "game (pregame)"),
     Analytic(
         "pwhl_player_props",
         "pregame",

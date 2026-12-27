@@ -17,7 +17,8 @@ D1, D2 = dt.date(2024, 11, 30), dt.date(2024, 12, 1)
 
 
 def test_held_tables_are_never_selected():
-    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings"}  # predictions held: NaN
+    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions"}
+    assert an.select_tags("pregame") == {"pwhl_team_ratings", "pwhl_game_predictions"}
     assert an.select_tags("pwhl_player_props,pwhl_goalie_gsax") == set()
     assert an.hold_reason(an.BY_TAG["pwhl_team_ratings"], 2023) is not None
     assert an.parse_seasons("2024:2026") == [2024, 2025, 2026] == an.parse_seasons("2024-2026")
@@ -89,6 +90,29 @@ def test_each_game_date_is_priced_from_its_own_as_of_snapshot(monkeypatch):
     assert seen["predict"] == [([2, 3], float(D2.day))]
     assert out["pwhl_game_predictions"]["as_of_date"].to_list() == [D2, D2]
     assert out["pwhl_team_ratings"]["as_of_date"].unique().to_list() == [D2]
+
+
+def test_a_team_without_a_rating_is_priced_null_not_nan():
+    """The reason ``pwhl_game_predictions`` was held until December 2026."""
+    from sportsdataverse.pwhl.pwhl_market import pwhl_predict_games
+
+    snap = pl.DataFrame({"team": ["Boston", "Toronto"], "adj_xgf": [1.7, 1.6], "adj_xga": [1.6, 1.6]})
+    games = pl.DataFrame(
+        {
+            "game_id": [1, 2],
+            "home_team": ["Boston", "Detroit"],
+            "away_team": ["Toronto", "Boston"],
+            "neutral_site": [False, False],
+        }
+    )
+    p = pwhl_predict_games(games, snap).sort("game_id")
+    assert p["home_win_prob"].is_nan().sum() == 0
+    assert p["home_win_prob"].is_null().to_list() == [False, True]
+
+
+def test_each_release_names_its_r_loader():
+    assert an.PKG_FUNCTION["pwhl_game_predictions"] == "fastRhockey::load_pwhl_game_predictions()"
+    assert set(an.PKG_FUNCTION) == an.select_tags("all")
 
 
 @pytest.fixture
