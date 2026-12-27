@@ -117,12 +117,18 @@ def test_each_release_names_its_r_loader():
 
 @pytest.fixture
 def gh(monkeypatch):
-    state = {"remote": {}, "calls": []}
+    state = {"remote": {}, "calls": [], "manifest": "{}", "fail_on": None}
 
     def fake_gh(args):
         state["calls"].append(args[:2])
+        if args[:2] == ["release", "download"]:
+            return state["manifest"]
         if args[:2] == ["release", "upload"]:
             path = an.Path(args[3])
+            if state["fail_on"] and path.name.endswith(state["fail_on"]):
+                raise RuntimeError("upload failed")
+            if path.suffix == ".json":
+                state["manifest"] = path.read_text(encoding="utf-8")
             state["remote"][path.name] = an._sha256(path)
         return ""
 
@@ -144,13 +150,28 @@ def test_upload_manifest_last_then_skip_when_unchanged(tmp_path, gh):
     _built(tmp_path, tag, 2025)
     sent = an.upload_tag(tmp_path, tag, [2025])
     assert sent == [f"{tag}_2025.rds", f"{tag}_2025.csv", f"{tag}_2025.parquet", f"{tag}_manifest.json"]
-    assert gh["calls"][-1] == ["sidecars"]
+    assert gh["calls"][-2:] == [["sidecars"], ["release", "upload"]]  # the manifest closes the release
     m = json.loads((tmp_path / tag / f"{tag}_manifest.json").read_text(encoding="utf-8"))
     assert m["seasons"]["2025"]["rows"] == 1 and m["version"] == "abcdef123456"
     gh["calls"].clear()
     _built(tmp_path, tag, 2025)  # rebuilt: same parquet, new rds write time
     assert an.upload_tag(tmp_path, tag, [2025]) == []
-    assert gh["calls"] == []
+    assert gh["calls"] == [["release", "download"]]
+
+
+def test_a_stopped_upload_is_finished_by_the_next_run(tmp_path, gh):
+    tag = "pwhl_game_predictions"
+    _built(tmp_path, tag, 2024)
+    an.upload_tag(tmp_path, tag, [2024])
+    _built(tmp_path, tag, 2025)
+    gh["fail_on"] = "_manifest.json"
+    with pytest.raises(RuntimeError):
+        an.upload_tag(tmp_path, tag, [2025])
+    assert f"{tag}_2025.parquet" in gh["remote"]  # the data is up, the manifest does not name it
+    gh["fail_on"] = None
+    assert an.upload_tag(tmp_path, tag, [2025])[-1] == f"{tag}_manifest.json"
+    assert set(json.loads(gh["manifest"])["seasons"]) == {"2024", "2025"}
+    assert an.upload_tag(tmp_path, tag, [2024, 2025]) == []
 
 
 def test_dry_run_uploads_nothing(tmp_path, gh):

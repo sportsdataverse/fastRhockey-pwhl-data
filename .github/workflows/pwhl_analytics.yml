@@ -4,9 +4,10 @@ name: PWHL Analytics Releases
 # per table (python/pwhl_model_publish/analytics.py).
 #
 # Refreshes the current season after each successful "Update PWHL Data (Python)" run, whose releases
-# it reads. A run builds every game date of the season again and uploads only what changed: an
-# unchanged parquet skips its season, and the manifest goes last. A correction to a past season does
-# not reach these tables by itself: dispatch this for that season, with `upload` ticked.
+# it reads. A daily run that somebody started by hand does not count: it may have been a dry run
+# (publish=false), and this can't see which. A run builds every game date of the season again and
+# uploads only what changed. A correction to a past season does not reach these tables by itself:
+# dispatch this for that season, with `upload` ticked.
 #
 # Credential scoping: SDV_GH_TOKEN, the cross-repo publish PAT, is set only on the upload step.
 
@@ -41,7 +42,9 @@ permissions:
 
 jobs:
   analytics:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -78,6 +81,9 @@ jobs:
             Y=$(date -u +%Y); M=$(date -u +%-m)
             SEASONS=$([ "$M" -ge 8 ] && echo $((Y + 1)) || echo "$Y")
           fi
+          case "$SEASONS" in
+            *[!0-9:,-]*) echo "::error::seasons must look like 2027, 2024:2026 or 2024,2027"; exit 1;;
+          esac
           echo "SEASONS=$SEASONS" >> "$GITHUB_ENV"
           echo "building $ONLY for $SEASONS"
 
