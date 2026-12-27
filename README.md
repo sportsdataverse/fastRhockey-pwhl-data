@@ -64,6 +64,8 @@ Each release holds its season files as `parquet`, `rds` and `csv`. A season is t
 |---|---|---|---|---|
 | [`pwhl_pbp`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_pbp) | Every play | 2024 to current | `load_pwhl_pbp()` | `load_pwhl_pbp()` |
 | [`pwhl_xg_pbp`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_xg_pbp) | One row per shot on net, with its expected goals | 2024 to current | `load_pwhl_xg_pbp()` | `load_pwhl_xg_pbp()` |
+| [`pwhl_team_ratings`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_team_ratings) | Each team's rating on every game date, from the games before it | 2024 to current | `load_pwhl_team_ratings()` | `pwhl_team_ratings()` computes them |
+| [`pwhl_game_predictions`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_game_predictions) | Each played game's expected margin, total and win chance, from the ratings of its date | 2024 to current | `load_pwhl_game_predictions()` | `pwhl_predict_games()` computes them |
 | [`pwhl_schedules`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_schedules) | One row per game | 2024 to current | `load_pwhl_schedule()`, `load_pwhl_schedules()` | `load_pwhl_schedules()` |
 | [`pwhl_team_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_team_boxscores) | One row per team per game | 2024 to current | `load_pwhl_team_box()` | `load_pwhl_team_boxscores()` |
 | [`pwhl_player_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_player_boxscores) | One row per player per game | 2024 to current | `load_pwhl_player_box()` | `load_pwhl_player_boxscores()` |
@@ -110,6 +112,7 @@ pbp = load_pwhl_pbp(seasons=[2027])
 
 - **The processor needs a local copy of `fastRhockey-pwhl-raw`.** Set `PWHL_RAW_ROOT` to its folder.
 - **The expected-goals release is built separately**, by `pwhl_xg_cron.yml` or `scripts/pwhl_models.sh`.
+- **Ratings and predictions:** `pwhl_analytics.yml` refreshes the current season after each daily build. After a correction to a past season, run it by hand for that season with `upload` ticked. Win chances are close to home ice alone: on 336 games from 2023-24 to December 26, 2026 their Brier score is 0.242, against 0.250 for a coin.
 - **Reprocess or recreate:** a build always starts from the stored JSON in `fastRhockey-pwhl-raw` and never calls HockeyTech. To fetch a game again, run the scraper there.
 - **Python builds the data.** `scripts/daily_pwhl_R_processor.sh` runs the older R build as a fallback.
 - **Two places publish:** that script and `daily_pwhl_python.yml`. Each one skips a file that hasn't changed or that the other uploaded after it started.
@@ -243,7 +246,7 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/pwhl_data_17_publish.py`
 - `python/pwhl_model_01_xg_pbp.py`
 
-Model release tags published from here: `pwhl_xg_pbp`
+Model release tags published from here: `pwhl_xg_pbp`, `pwhl_team_ratings`, `pwhl_game_predictions`
 
 ## **Maintainer setup**
 

@@ -17,7 +17,8 @@ D1, D2 = dt.date(2024, 11, 30), dt.date(2024, 12, 1)
 
 
 def test_held_tables_are_never_selected():
-    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings"}  # predictions held: NaN
+    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions"}
+    assert an.select_tags("pregame") == {"pwhl_team_ratings", "pwhl_game_predictions"}
     assert an.select_tags("pwhl_player_props,pwhl_goalie_gsax") == set()
     assert an.hold_reason(an.BY_TAG["pwhl_team_ratings"], 2023) is not None
     assert an.parse_seasons("2024:2026") == [2024, 2025, 2026] == an.parse_seasons("2024-2026")
@@ -91,14 +92,43 @@ def test_each_game_date_is_priced_from_its_own_as_of_snapshot(monkeypatch):
     assert out["pwhl_team_ratings"]["as_of_date"].unique().to_list() == [D2]
 
 
+def test_a_team_without_a_rating_is_priced_null_not_nan():
+    """The reason ``pwhl_game_predictions`` was held until December 2026."""
+    from sportsdataverse.pwhl.pwhl_market import pwhl_predict_games
+
+    snap = pl.DataFrame({"team": ["Boston", "Toronto"], "adj_xgf": [1.7, 1.6], "adj_xga": [1.6, 1.6]})
+    games = pl.DataFrame(
+        {
+            "game_id": [1, 2],
+            "home_team": ["Boston", "Detroit"],
+            "away_team": ["Toronto", "Boston"],
+            "neutral_site": [False, False],
+        }
+    )
+    p = pwhl_predict_games(games, snap).sort("game_id")
+    assert p["home_win_prob"].is_nan().sum() == 0
+    assert p["home_win_prob"].is_null().to_list() == [False, True]
+
+
+def test_each_release_names_its_r_loader():
+    assert an.PKG_FUNCTION["pwhl_game_predictions"] == "fastRhockey::load_pwhl_game_predictions()"
+    assert set(an.PKG_FUNCTION) == an.select_tags("all")
+
+
 @pytest.fixture
 def gh(monkeypatch):
-    state = {"remote": {}, "calls": []}
+    state = {"remote": {}, "calls": [], "manifest": "{}", "fail_on": None}
 
     def fake_gh(args):
         state["calls"].append(args[:2])
+        if args[:2] == ["release", "download"]:
+            return state["manifest"]
         if args[:2] == ["release", "upload"]:
             path = an.Path(args[3])
+            if state["fail_on"] and path.name.endswith(state["fail_on"]):
+                raise RuntimeError("upload failed")
+            if path.suffix == ".json":
+                state["manifest"] = path.read_text(encoding="utf-8")
             state["remote"][path.name] = an._sha256(path)
         return ""
 
@@ -120,13 +150,28 @@ def test_upload_manifest_last_then_skip_when_unchanged(tmp_path, gh):
     _built(tmp_path, tag, 2025)
     sent = an.upload_tag(tmp_path, tag, [2025])
     assert sent == [f"{tag}_2025.rds", f"{tag}_2025.csv", f"{tag}_2025.parquet", f"{tag}_manifest.json"]
-    assert gh["calls"][-1] == ["sidecars"]
+    assert gh["calls"][-2:] == [["sidecars"], ["release", "upload"]]  # the manifest closes the release
     m = json.loads((tmp_path / tag / f"{tag}_manifest.json").read_text(encoding="utf-8"))
     assert m["seasons"]["2025"]["rows"] == 1 and m["version"] == "abcdef123456"
     gh["calls"].clear()
     _built(tmp_path, tag, 2025)  # rebuilt: same parquet, new rds write time
     assert an.upload_tag(tmp_path, tag, [2025]) == []
-    assert gh["calls"] == []
+    assert gh["calls"] == [["release", "download"]]
+
+
+def test_a_stopped_upload_is_finished_by_the_next_run(tmp_path, gh):
+    tag = "pwhl_game_predictions"
+    _built(tmp_path, tag, 2024)
+    an.upload_tag(tmp_path, tag, [2024])
+    _built(tmp_path, tag, 2025)
+    gh["fail_on"] = "_manifest.json"
+    with pytest.raises(RuntimeError):
+        an.upload_tag(tmp_path, tag, [2025])
+    assert f"{tag}_2025.parquet" in gh["remote"]  # the data is up, the manifest does not name it
+    gh["fail_on"] = None
+    assert an.upload_tag(tmp_path, tag, [2025])[-1] == f"{tag}_manifest.json"
+    assert set(json.loads(gh["manifest"])["seasons"]) == {"2024", "2025"}
+    assert an.upload_tag(tmp_path, tag, [2024, 2025]) == []
 
 
 def test_dry_run_uploads_nothing(tmp_path, gh):

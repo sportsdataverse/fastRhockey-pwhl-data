@@ -4,8 +4,9 @@ The PWHL twin of fastRhockey-nhl-data's ``nhl_data_build.analytics_publish``, wi
 design (ClaudeCowork ``notes/2026-11-30-fastRhockey-analytics-port-plan.md``, "Release design"): one
 tag per analytic, named after the sdv-py function; ``{tag}_{season}.{rds,csv,parquet}``; and
 ``{tag}_manifest.json`` (sdv-py commit, this repo's commit, per-season row count and sha256 of each
-file), uploaded LAST, then the ``timestamp``/``package_function`` sidecars, stamped only when
-something uploaded. Every table is computed by sportsdataverse-py's public function, never here.
+file). The season files go up first, then the ``timestamp``/``package_function`` sidecars, then the
+manifest: a season it does not name is uploaded again, so a stopped run is finished by the next.
+Every table is computed by sportsdataverse-py's public function, never here.
 
 Families (``--only``):
 
@@ -51,8 +52,10 @@ REPO = "sportsdataverse/sportsdataverse-data"
 FIRST_SEASON = 2024
 FORMATS = ("rds", "csv", "parquet")  # parquet last: a matching parquet means its siblings finished
 PRODUCER = "python/pwhl_model_publish/analytics.py"
-#: switches to ``fastRhockey::load_{tag}()`` per tag when that loader merges
-PKG_FUNCTION: dict[str, str] = {}
+#: the R loader that reads each tag, for its ``package_function`` sidecar
+PKG_FUNCTION: dict[str, str] = {
+    t: f"fastRhockey::load_{t}()" for t in ("pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions")
+}
 GH_TIMEOUT_SECONDS = 600
 
 _RAPM_HOLD = "held: RAPM-derived; waits for the sdv-py RAPM fixes (grouped CV folds, exact ridge solve)"
@@ -101,13 +104,7 @@ ANALYTICS: tuple[Analytic, ...] = (
         _WEB_PBP_BLOCK,
     ),
     Analytic("pwhl_team_ratings", "pregame", "pwhl.pwhl_team_ratings.pwhl_team_ratings", "team x game date (as-of)"),
-    Analytic(
-        "pwhl_game_predictions",
-        "pregame",
-        "pwhl.pwhl_market.pwhl_predict_games",
-        "game (pregame)",
-        blocked="held: pwhl_predict_games returns home_win_prob NaN (not null) for a team with no prior game; waits for the sdv-py fix",
-    ),
+    Analytic("pwhl_game_predictions", "pregame", "pwhl.pwhl_market.pwhl_predict_games", "game (pregame)"),
     Analytic(
         "pwhl_player_props",
         "pregame",
@@ -381,8 +378,18 @@ def _producer_source() -> str:
     return f"sportsdataverse/fastRhockey-pwhl-data@{sha}"
 
 
-def plan_upload(out: Path, tag: str, seasons: list[int], remote: dict[str, str]) -> tuple[list[Path], list[int]]:
-    """The changed season files (parquet last per season) and the seasons they cover; held ones refused."""
+def plan_upload(
+    out: Path, tag: str, seasons: list[int], remote: dict[str, str], manifest: dict
+) -> tuple[list[Path], list[int]]:
+    """The changed season files (parquet last per season) and the seasons they cover; held ones refused.
+
+    A season is unchanged when its parquet is the one on the release and in the release's *manifest*.
+    """
+    published = {
+        name: f"sha256:{digest}"
+        for entry in (manifest.get("seasons") or {}).values()
+        for name, digest in entry["files"].items()
+    }
     files, changed = [], []
     for season in seasons:
         if hold_reason(BY_TAG[tag], season):
@@ -391,7 +398,8 @@ def plan_upload(out: Path, tag: str, seasons: list[int], remote: dict[str, str])
         if not paths:
             continue
         pq = paths[-1] if paths[-1].suffix == ".parquet" else None
-        if pq is not None and remote.get(pq.name) == _sha256(pq) and all(p.name in remote for p in paths):
+        done = pq is not None and _sha256(pq) == remote.get(pq.name) == published.get(pq.name)
+        if done and all(p.name in remote for p in paths):
             continue  # the rds embeds a write time and never matches itself
         files += [p for p in paths if p is pq or remote.get(p.name) != _sha256(p)]
         changed.append(season)
@@ -429,13 +437,13 @@ def write_manifest(out: Path, tag: str, seasons: list[int], previous: dict, *, s
 
 
 def upload_tag(out: Path, tag: str, seasons: list[int], *, repo: str = REPO, dry_run: bool = False) -> list[str]:
-    """Upload *tag*'s changed season files, then its manifest LAST, stamp the sidecars, check digests."""
+    """Upload *tag*'s changed season files, stamp the sidecars, then its manifest LAST; check digests."""
     remote = release_digests(tag, repo)
-    files, changed = plan_upload(out, tag, seasons, remote or {})
+    previous = _remote_manifest(tag, repo) if remote else {}
+    files, changed = plan_upload(out, tag, seasons, remote or {}, previous)
     if not files:
         print(f"{tag}: nothing changed")
         return []
-    previous = _remote_manifest(tag, repo) if remote else {}
     todo = [*files, write_manifest(out, tag, changed, previous, source=_sdv_py_source(), producer=_producer_source())]
     if dry_run:
         state = "new release" if remote is None else "existing release"
@@ -447,8 +455,9 @@ def upload_tag(out: Path, tag: str, seasons: list[int], *, repo: str = REPO, dry
         notes = f"{tag}: sportsdataverse-py `{a.function}()`, one row per {a.grain}. Built by fastRhockey-pwhl-data."
         _gh(["release", "create", tag, "--repo", repo, "--title", tag, "--notes", notes])
     for p in todo:
+        if p is todo[-1]:  # the manifest marks the release as complete
+            upload_release_sidecars(tag, runner=_gh, pkg_function=PKG_FUNCTION.get(tag, PRODUCER), repo=repo)
         _gh(["release", "upload", tag, str(p), "--repo", repo, "--clobber"])
-    upload_release_sidecars(tag, runner=_gh, pkg_function=PKG_FUNCTION.get(tag, PRODUCER), repo=repo)
     live = release_digests(tag, repo) or {}
     bad = {p.name: live.get(p.name) for p in todo if live.get(p.name) != _sha256(p)}
     if bad:

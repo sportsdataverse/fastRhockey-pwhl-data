@@ -1,0 +1,120 @@
+name: PWHL Analytics Releases
+
+# sportsdataverse-py's PWHL team ratings and pregame predictions, one sportsdataverse-data release
+# per table (python/pwhl_model_publish/analytics.py).
+#
+# Refreshes the current season after each successful "Update PWHL Data (Python)" run, whose releases
+# it reads. A daily run that somebody started by hand does not count: it may have been a dry run
+# (publish=false), and this can't see which. A run builds every game date of the season again and
+# uploads only what changed. A correction to a past season does not reach these tables by itself:
+# dispatch this for that season, with `upload` ticked.
+#
+# Credential scoping: SDV_GH_TOKEN, the cross-repo publish PAT, is set only on the upload step.
+
+on:
+  workflow_run:
+    workflows: ["Update PWHL Data (Python)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: 'End-year seasons: 2027, 2024:2026 or 2024,2027'
+        required: true
+        type: string
+      only:
+        description: 'pregame (ratings and predictions), impact, or a comma list of tags'
+        required: false
+        type: string
+        default: 'pregame'
+      upload:
+        description: 'Upload the changed assets (unticked = build + list what would upload)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: pwhl-analytics
+  cancel-in-progress: false  # it uploads release assets
+
+permissions:
+  contents: read
+
+jobs:
+  analytics:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ONLY: ${{ inputs.only || 'pregame' }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      # main, not the trigger's commit: the daily build has just pushed uv.lock
+      - name: Checkout (code only)
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            python
+            pyproject.toml
+            uv.lock
+          sparse-checkout-cone-mode: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install
+        run: uv sync --frozen
+
+      # The season's end year; the same rule as daily_pwhl_python.yml.
+      - name: Resolve seasons
+        env:
+          SEASONS: ${{ inputs.seasons }}
+        run: |
+          if [ -z "$SEASONS" ]; then
+            Y=$(date -u +%Y); M=$(date -u +%-m)
+            SEASONS=$([ "$M" -ge 8 ] && echo $((Y + 1)) || echo "$Y")
+          fi
+          case "$SEASONS" in
+            *[!0-9:,-]*) echo "::error::seasons must look like 2027, 2024:2026 or 2024,2027"; exit 1;;
+          esac
+          echo "SEASONS=$SEASONS" >> "$GITHUB_ENV"
+          echo "building $ONLY for $SEASONS"
+
+      - name: Build
+        working-directory: python
+        run: |
+          uv run --no-sync python -m pwhl_model_publish analytics --seasons "$SEASONS" --only "$ONLY" \
+            --out "$GITHUB_WORKSPACE/dist/analytics"
+
+      - name: List what would upload
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.upload }}
+        working-directory: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --no-sync python -m pwhl_model_publish analytics --seasons "$SEASONS" --only "$ONLY" \
+            --out "$GITHUB_WORKSPACE/dist/analytics" --no-build --upload --dry-run
+
+      - name: Upload (changed assets, manifest last)
+        if: ${{ github.event_name == 'workflow_run' || inputs.upload }}
+        working-directory: python
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          uv run --no-sync python -m pwhl_model_publish analytics --seasons "$SEASONS" --only "$ONLY" \
+            --out "$GITHUB_WORKSPACE/dist/analytics" --no-build --upload
+
+      - name: Keep the build
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pwhl-analytics-${{ github.run_id }}
+          path: dist/analytics
+          retention-days: 14
