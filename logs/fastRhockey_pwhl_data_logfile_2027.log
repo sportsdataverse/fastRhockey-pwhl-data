@@ -1,35 +1,35 @@
-2026-12-27 03:00:51,279 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:00:54,630 [INFO] pbp: 5975 rows
-2026-12-27 03:00:58,761 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:01,059 [INFO] shifts: 24809 rows
-2026-12-27 03:01:05,429 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:06,615 [INFO] skater_box: 1213 rows
-2026-12-27 03:01:10,665 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:11,713 [INFO] goalie_box: 128 rows
-2026-12-27 03:01:15,524 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:16,634 [INFO] team_box: 64 rows
-2026-12-27 03:01:20,485 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:21,621 [INFO] game_info: 32 rows
-2026-12-27 03:01:25,672 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:26,802 [INFO] game_rosters: 1341 rows
-2026-12-27 03:01:30,228 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:31,226 [INFO] scoring_summary: 151 rows
-2026-12-27 03:01:34,899 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:35,943 [INFO] penalty_summary: 205 rows
-2026-12-27 03:01:39,752 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:40,784 [INFO] three_stars: 96 rows
-2026-12-27 03:01:44,426 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:45,421 [INFO] officials: 128 rows
-2026-12-27 03:01:49,294 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:50,699 [INFO] shots_by_period: 106 rows
-2026-12-27 03:01:54,362 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:01:59,135 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:02:00,298 [INFO] player_box: 1341 rows
-2026-12-27 03:02:04,843 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:02:07,150 [INFO] rosters: 610 rows
-2026-12-27 03:02:11,631 [INFO] season 2027: 180 games in schedule
-2026-12-27 03:02:12,882 [INFO] pwhl_games_in_data_repo: 352 rows
-2026-12-27 03:02:12,882 [INFO] pwhl_schedule_master: 500 rows
-2026-12-27 03:02:12,882 [INFO] schedules: 180 rows
+2026-12-28 03:00:41,018 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:00:44,455 [INFO] pbp: 6327 rows
+2026-12-28 03:00:49,273 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:00:51,813 [INFO] shifts: 26203 rows
+2026-12-28 03:00:56,139 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:00:57,422 [INFO] skater_box: 1287 rows
+2026-12-28 03:01:01,936 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:03,362 [INFO] goalie_box: 136 rows
+2026-12-28 03:01:07,950 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:09,203 [INFO] team_box: 68 rows
+2026-12-28 03:01:13,126 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:14,331 [INFO] game_info: 34 rows
+2026-12-28 03:01:18,077 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:19,322 [INFO] game_rosters: 1423 rows
+2026-12-28 03:01:23,314 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:24,637 [INFO] scoring_summary: 161 rows
+2026-12-28 03:01:28,699 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:30,122 [INFO] penalty_summary: 216 rows
+2026-12-28 03:01:34,230 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:35,443 [INFO] three_stars: 102 rows
+2026-12-28 03:01:39,454 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:40,578 [INFO] officials: 136 rows
+2026-12-28 03:01:44,777 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:45,966 [INFO] shots_by_period: 112 rows
+2026-12-28 03:01:50,219 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:55,259 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:01:56,492 [INFO] player_box: 1423 rows
+2026-12-28 03:02:00,487 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:02:01,818 [INFO] rosters: 620 rows
+2026-12-28 03:02:06,395 [INFO] season 2027: 180 games in schedule
+2026-12-28 03:02:08,048 [INFO] pwhl_games_in_data_repo: 354 rows
+2026-12-28 03:02:08,049 [INFO] pwhl_schedule_master: 500 rows
+2026-12-28 03:02:08,049 [INFO] schedules: 180 rows
 2027: 51 assets uploaded
 pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
