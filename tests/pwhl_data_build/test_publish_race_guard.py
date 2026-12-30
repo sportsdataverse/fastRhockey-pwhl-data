@@ -157,6 +157,15 @@ def test_file_not_rebuilt_this_run_is_never_published(tmp_path, monkeypatch) -> 
     assert _uploaded(calls) == []
 
 
+def test_dry_run_lists_only_what_the_run_rebuilt(tmp_path) -> None:
+    """A run of one family leaves the other families' checked-out files on disk."""
+    _stage(tmp_path, built_at=RUN_STARTED.replace(hour=7))
+    assert publish.publish_season(tmp_path, 2027, dry_run=True, run_started=RUN_STARTED) == []
+    assert [n for _, n in publish.publish_season(tmp_path, 2027, dry_run=True)] == [NAME]
+    _stage(tmp_path)  # built 08:01, by this run
+    assert [n for _, n in publish.publish_season(tmp_path, 2027, dry_run=True, run_started=RUN_STARTED)] == [NAME]
+
+
 def test_file_touched_in_the_run_start_second_is_not_a_build(tmp_path, monkeypatch) -> None:
     """A pull in the same whole second as RUN_STARTED leaves a fractional mtime past it."""
     _stage(tmp_path, built_at=RUN_STARTED.replace(microsecond=700_000))

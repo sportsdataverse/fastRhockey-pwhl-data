@@ -57,9 +57,9 @@ def test_a_play_without_a_readable_clock_is_null_and_alone(pbp: pl.DataFrame, cl
         assert out[c].is_null().arg_true().to_list() == [row]
 
 
-def test_the_build_leaves_the_columns_out_unless_told(pbp: pl.DataFrame, tmp_path: Path, monkeypatch) -> None:
+def test_the_build_adds_the_columns_unless_told_not_to(pbp: pl.DataFrame, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(season_module, "compile_season", lambda *a: {"pbp": pbp})
-    for switch, columns in ((None, []), ("0", []), ("1", list(WP_COLUMNS))):
+    for switch, columns in ((None, list(WP_COLUMNS)), ("0", []), ("1", list(WP_COLUMNS))):
         if switch is None:
             monkeypatch.delenv("PWHL_PBP_IN_GAME_WP", raising=False)
         else:
