@@ -91,6 +91,7 @@ OUT_DIR="${REPO_DIR}/pwhl"
 # working fine in an interactive shell. The venv is the repo-root one `uv sync`
 # builds (pyproject.toml is at the root; python/.venv is a stale pre-move copy).
 PYBIN="${PWHL_PYBIN:-${REPO_DIR}/.venv/bin/python}"
+UV="${UV:-$(command -v uv || echo /root/.local/bin/uv)}"
 # The numbered stages are top-level modules in python/, not installed: put them on
 # the path, as scripts/pwhl_data.sh does. Without it every stage died with
 # "No module named pwhl_data_01_pbp_creation" from 2026-09-01 on.
@@ -125,6 +126,15 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
         # A failed pull would build with stale compiler code: fail the season instead.
         if ! git pull >> /dev/null; then
             echo "::error ::git pull failed in ${REPO_DIR}; not building on a stale tree"
+            echo "COMPILE_RC=1" > "${RCFILE}"
+            exit 1  # leaves this subshell only; the season is reported failed below
+        fi
+        # The pull brings a new uv.lock, but nothing installed it: until 2026-12-30 this
+        # venv ran a two-month-old sportsdataverse-py while GitHub Actions built the same
+        # releases on the newest. Current already = a second or two. All extras and groups,
+        # or the sync removes what the model and docs jobs in this venv use.
+        if [ -z "${PWHL_PYBIN:-}" ] && ! "${UV}" sync --frozen --all-extras --all-groups --quiet; then
+            echo "::error ::uv sync failed in ${REPO_DIR}; not building on an old sportsdataverse-py"
             echo "COMPILE_RC=1" > "${RCFILE}"
             exit 1  # leaves this subshell only; the season is reported failed below
         fi
