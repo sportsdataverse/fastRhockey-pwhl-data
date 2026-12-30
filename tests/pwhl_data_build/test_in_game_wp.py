@@ -35,6 +35,7 @@ def test_a_game_starts_at_the_prior_and_ends_on_the_winner(pbp: pl.DataFrame) ->
     out = add_in_game_wp(pbp)
     starts = out.group_by("game_id", maintain_order=True).first()["home_win_prob"]
     assert starts.n_unique() == 1 and starts[0] == pytest.approx(pregame_prior(), abs=0.02)  # no rating in it
+    assert pregame_prior() == pytest.approx(0.5502, abs=5e-4)  # the PWHL's home ice, not the NHL's
     game = out.filter(pl.col("game_id") == REGULATION)
     goals = game.filter(pl.col("event") == "goal")
     home_won = (goals["team_id"] == goals["home_team_id"]).sum() * 2 > goals.height
@@ -42,6 +43,18 @@ def test_a_game_starts_at_the_prior_and_ends_on_the_winner(pbp: pl.DataFrame) ->
     # nothing decides a shootout here: its rows stand at a tied overtime
     attempts = out.filter(pl.col("game_id") == SHOOTOUT, pl.col("event") == "shootout")["home_win_prob"]
     assert attempts.len() == 12 and attempts.n_unique() == 1 and 0.4 < attempts[0] < 0.6
+
+
+@pytest.mark.parametrize("clock", [None, "", "12", "1:2:3"])
+def test_a_play_without_a_readable_clock_is_null_and_alone(pbp: pl.DataFrame, clock: str | None) -> None:
+    row = 40
+    broken = pbp.with_row_index("_i").with_columns(
+        time_of_period=pl.when(pl.col("_i") == row).then(pl.lit(clock, pl.String)).otherwise("time_of_period")
+    ).drop("_i")
+    out = add_in_game_wp(broken)
+    assert out["time_of_period"][row] == clock  # the published column is left as it came
+    for c in WP_COLUMNS:
+        assert out[c].is_null().arg_true().to_list() == [row]
 
 
 def test_the_build_leaves_the_columns_out_unless_told(pbp: pl.DataFrame, tmp_path: Path, monkeypatch) -> None:

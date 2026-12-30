@@ -10,7 +10,7 @@ Two columns follow the existing ones; rows, order and every other column stay as
   row of a shootout game is not 1 or 0;
 * ``away_win_prob``: ``1 - home_win_prob``.
 
-A play whose state is unknown (no clock, say) has null in both.
+A play whose state is unknown (no clock, or one that isn't ``mm:ss``) has null in both.
 
 Off unless ``PWHL_PBP_IN_GAME_WP=1``. All seasons have to get the columns in one release, and the nightly build writes only
 the current one: turn the default round in the change that rebuilds them.
@@ -45,7 +45,9 @@ def add_in_game_wp(pbp: pl.DataFrame) -> pl.DataFrame:
     base = pbp.drop(WP_COLUMNS, strict=False)
     if base.height == 0:
         return base.with_columns(pl.lit(None, dtype=pl.Float64).alias(c) for c in WP_COLUMNS)
-    wp = pwhl_in_game_win_prob(base, pregame_prior())["home_win_prob"]
+    clock = pl.col("time_of_period")  # an unreadable clock would stop the whole build in the scorer
+    known = base.with_columns(pl.when(clock.str.contains(r"^\d+:\d{2}$")).then(clock).alias("time_of_period"))
+    wp = pwhl_in_game_win_prob(known, pregame_prior())["home_win_prob"]
     if wp.len() != base.height:
         raise RuntimeError(f"pwhl_in_game_win_prob returned {wp.len()} rows for {base.height} plays")
     home = wp.fill_nan(None)
