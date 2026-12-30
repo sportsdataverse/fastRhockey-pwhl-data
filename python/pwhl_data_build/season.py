@@ -24,6 +24,7 @@ import polars as pl
 
 from pwhl_data_build.build import build_season
 from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS, SCHEDULE_MASTER_TYPES
+from pwhl_data_build.in_game_wp import add_in_game_wp, in_game_wp_enabled
 from pwhl_data_build.io import cast_ids_int64, write_dataset
 
 log = logging.getLogger(__name__)
@@ -227,6 +228,8 @@ def main(argv: list[str] | None = None) -> int:
     season = compile_season(args.season, args.raw_root)
     if args.families:
         season = {k: v for k, v in season.items() if k in args.families}
+    if "pbp" in season and in_game_wp_enabled():
+        season["pbp"] = add_in_game_wp(season["pbp"])
     written = write_datasets(season, args.out, args.season)
     if "schedules" in season:
         built = schedule_master(args.out, args.season, season["schedules"])
