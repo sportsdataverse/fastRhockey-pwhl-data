@@ -123,6 +123,14 @@ def _sha256(path: Path) -> str:
     return "sha256:" + h.hexdigest()
 
 
+def _not_rebuilt(path: Path, run_started: datetime | None) -> bool:
+    """Whether ``path`` was already there when the run began (never, when the run gives no start)."""
+    built = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    # run_started is whole seconds, so a file checked out or pulled later in that
+    # same second still looks newer; a real build takes longer than a second
+    return run_started is not None and built < run_started + timedelta(seconds=1)
+
+
 def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -> str | None:
     """Why ``path`` must not overwrite ``remote`` (None = upload it).
 
@@ -140,9 +148,7 @@ def skip_reason(path: Path, remote: dict | None, run_started: datetime | None) -
     ever bites.
     """
     built = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
-    # run_started is whole seconds, so a file checked out or pulled later in that
-    # same second still looks newer; a real build takes longer than a second
-    if run_started is not None and built < run_started + timedelta(seconds=1):
+    if _not_rebuilt(path, run_started):
         return "not rebuilt by this run"
     if remote is None:
         return None
@@ -224,6 +230,8 @@ def publish_season(
             if not path.exists():
                 continue
             if dry_run:
+                if _not_rebuilt(path, run_started):
+                    continue
                 print(f"[dry-run] {path.name} -> {repo}@{tag}")
                 done.append((tag, path.name))
                 continue

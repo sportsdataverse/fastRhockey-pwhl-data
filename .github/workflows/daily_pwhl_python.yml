@@ -194,7 +194,7 @@ jobs:
         run: |
           uv run python -m pwhl_data_17_publish --dry-run \
             -s ${{ steps.years.outputs.start }} -e ${{ steps.years.outputs.end }} \
-            --out-dir "$GITHUB_WORKSPACE/pwhl"
+            --out-dir "$GITHUB_WORKSPACE/pwhl" --run-started "$RUN_STARTED"
 
       - name: Commit compiled parquets
         # a publish=false run is a dry run: compile + plan only, no push to main
