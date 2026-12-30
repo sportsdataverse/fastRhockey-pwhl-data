@@ -44,6 +44,10 @@ on:
         required: false
         type: boolean
         default: true
+      families:
+        description: 'Build and publish only these datasets, e.g. "pbp" or "pbp shifts" (default: all)'
+        required: false
+        type: string
   repository_dispatch:
     types: [daily_pwhl_data]
 
@@ -152,9 +156,18 @@ jobs:
       - name: Record run start
         run: echo "RUN_STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
 
+      # With `families` set, only those files are rebuilt, and the publish step uploads only files
+      # this run rebuilt (publish.skip_reason), so every other release tag is left alone.
       - name: Compile season datasets
+        env:
+          FAMILIES: ${{ github.event.inputs.families }}
         run: |
           for y in $(seq ${{ steps.years.outputs.start }} ${{ steps.years.outputs.end }}); do
+            if [ -n "$FAMILIES" ]; then
+              read -ra ONLY <<< "$FAMILIES"
+              uv run python -m pwhl_data_build.season -s "$y" --out "$GITHUB_WORKSPACE/pwhl" --families "${ONLY[@]}"
+              continue
+            fi
             # Track B: --raw-root defaults to raw.githubusercontent — schedule + finals over HTTP
             # One numbered creation stage per dataset family (generated
             # from the config DATASETS registry, plus the derived rosters

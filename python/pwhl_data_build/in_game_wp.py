@@ -12,8 +12,9 @@ Two columns follow the existing ones; rows, order and every other column stay as
 
 A play whose state is unknown (no clock, or one that isn't ``mm:ss``) has null in both.
 
-Off unless ``PWHL_PBP_IN_GAME_WP=1``. All seasons have to get the columns in one release, and the nightly build writes only
-the current one: turn the default round in the change that rebuilds them.
+On since 2026-12-30, when all four seasons were published with them. ``PWHL_PBP_IN_GAME_WP=0`` leaves them out. The nightly
+build writes only the current season, so switching them on or off for good needs a rebuild of every season
+(``daily_pwhl_python.yml`` with ``families: pbp``).
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ WP_COLUMNS = ("home_win_prob", "away_win_prob")
 
 
 def in_game_wp_enabled() -> bool:
-    """Whether this build adds the two columns (``PWHL_PBP_IN_GAME_WP=1``)."""
-    return os.environ.get("PWHL_PBP_IN_GAME_WP", "0") == "1"
+    """Whether this build adds the two columns (all but ``PWHL_PBP_IN_GAME_WP=0``)."""
+    return os.environ.get("PWHL_PBP_IN_GAME_WP", "1") != "0"
 
 
 def pregame_prior() -> float:
