@@ -15,6 +15,10 @@ Families (``--only``):
 * ``pregame`` -- for every game date ``d``: ``pwhl_team_ratings(season, as_of_date=d)`` (games
   strictly before ``d``; the xG proxy is re-fit on those games too) is the date's snapshot, and
   ``pwhl_predict_games`` prices the games on ``d`` from it. The first game date has no snapshot.
+* ``upcoming`` -- ``pwhl_upcoming_predictions``: the games of the season still to be played, as of today
+  (US Eastern), from ratings of the games already published. The one family that calls HockeyTech (the
+  season list and the season's schedule). Only the season being played: a past season has no such games.
+  When the last game is played its file goes to zero rows, so nobody reads old games as upcoming.
 
 Held: ``pwhl_goalie_gsax`` (waits for sdv-py#1435: the partial skips the HockeyTech adapter), the
 RAPM-derived tables, the microstat tables (no api-web-contract PWHL pbp), and ``pwhl_player_props``
@@ -39,7 +43,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import polars as pl
@@ -54,7 +58,8 @@ FORMATS = ("rds", "csv", "parquet")  # parquet last: a matching parquet means it
 PRODUCER = "python/pwhl_model_publish/analytics.py"
 #: the R loader that reads each tag, for its ``package_function`` sidecar
 PKG_FUNCTION: dict[str, str] = {
-    t: f"fastRhockey::load_{t}()" for t in ("pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions")
+    t: f"fastRhockey::load_{t}()"
+    for t in ("pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions", "pwhl_upcoming_predictions")
 }
 GH_TIMEOUT_SECONDS = 600
 
@@ -106,6 +111,9 @@ ANALYTICS: tuple[Analytic, ...] = (
     Analytic("pwhl_team_ratings", "pregame", "pwhl.pwhl_team_ratings.pwhl_team_ratings", "team x game date (as-of)"),
     Analytic("pwhl_game_predictions", "pregame", "pwhl.pwhl_market.pwhl_predict_games", "game (pregame)"),
     Analytic(
+        "pwhl_upcoming_predictions", "upcoming", "pwhl.pwhl_market.pwhl_upcoming_predictions", "game still to be played"
+    ),
+    Analytic(
         "pwhl_player_props",
         "pregame",
         "pwhl.pwhl_player_props.pwhl_player_props",
@@ -115,7 +123,13 @@ ANALYTICS: tuple[Analytic, ...] = (
     ),
 )
 BY_TAG = {a.tag: a for a in ANALYTICS}
-FAMILIES = ("impact", "pregame")
+FAMILIES = ("impact", "pregame", "upcoming")
+
+
+def season_being_played(today: date | None = None) -> int:
+    """The END year of the season on the calendar, turning over in August as pwhl_analytics.yml does."""
+    today = today or datetime.now(timezone.utc).date()
+    return today.year + (today.month >= 8)
 
 
 def hold_reason(a: Analytic, season: int) -> str | None:
@@ -124,6 +138,8 @@ def hold_reason(a: Analytic, season: int) -> str | None:
         return a.blocked
     if season < FIRST_SEASON:
         return f"PWHL starts in {FIRST_SEASON}"
+    if a.family == "upcoming" and season != season_being_played():
+        return "only the season being played has games to come"
     return None
 
 
@@ -254,7 +270,19 @@ def build_pregame(season: int, inputs: SeasonInputs, tags: set[str], *, log=prin
     return out
 
 
-BUILDERS = {"impact": build_impact, "pregame": build_pregame}
+def build_upcoming(season: int, inputs: SeasonInputs, tags: set[str], *, log=print) -> dict[str, pl.DataFrame]:
+    """The games still to be played. No games published yet this season (or no schedule) builds nothing."""
+    from sportsdataverse.errors import NoDataError
+    from sportsdataverse.pwhl.pwhl_market import pwhl_upcoming_predictions
+
+    try:
+        return {"pwhl_upcoming_predictions": pwhl_upcoming_predictions(season)}
+    except NoDataError as exc:
+        log(f"  {season} upcoming: nothing to build from yet ({exc})")
+        return {}
+
+
+BUILDERS = {"impact": build_impact, "pregame": build_pregame, "upcoming": build_upcoming}
 
 
 # ----------------------------------------------------------------------------- write
@@ -268,9 +296,10 @@ def write_tag_season(df: pl.DataFrame, out: Path, tag: str, season: int, *, stam
     """Write ``{tag}_{season}.{rds,csv,parquet}``; an empty frame writes nothing.
 
     An empty frame also removes the season's files from an earlier build, so a stale file can
-    never be uploaded as this build's result.
+    never be uploaded as this build's result. An ``upcoming`` table with its columns and no rows is
+    written: it says that no game is left, where the file it replaces still lists some.
     """
-    if df.height == 0:
+    if df.height == 0 and not (BY_TAG[tag].family == "upcoming" and df.width):
         for fmt in FORMATS:
             asset_path(out, tag, season, fmt).unlink(missing_ok=True)
         return []
@@ -498,7 +527,7 @@ def select_tags(only: str) -> set[str]:
 def add_parser(sub) -> None:
     p = sub.add_parser("analytics", help="build + publish the sdv-py PWHL analytics, one release per analytic")
     p.add_argument("--seasons", help="2025, 2024:2026 or 2024,2026")
-    p.add_argument("--only", default="all", help="all, impact, pregame, or a comma list of tags")
+    p.add_argument("--only", default="all", help="all, impact, pregame, upcoming, or a comma list of tags")
     p.add_argument("--out", default=str(REPO_ROOT / "out" / "analytics"))
     p.add_argument("--no-build", action="store_true", help="upload what is already in --out")
     p.add_argument("--upload", action="store_true", help="upload changed assets, manifest last; verify digests")
@@ -520,7 +549,11 @@ def run(args) -> int:
         print(json.dumps(report, indent=2, sort_keys=True))
         if not args.upload:
             for tag, by_season in report.items():
-                if built := [s for s, rows in by_season.items() if isinstance(rows, int) and rows > 0]:
+                if built := [
+                    s
+                    for s, rows in by_season.items()
+                    if isinstance(rows, int) and asset_path(out, tag, s, "parquet").exists()
+                ]:
                     write_manifest(out, tag, built, {}, source=_sdv_py_source(), producer=_producer_source())
     if args.upload:
         for tag in sorted(tags):

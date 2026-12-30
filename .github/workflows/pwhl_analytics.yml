@@ -9,6 +9,9 @@ name: PWHL Analytics Releases
 # uploads only what changed. A correction to a past season does not reach these tables by itself:
 # dispatch this for that season, with `upload` ticked.
 #
+# The forecasts of games still to be played (`upcoming`) are built after those are up, because they
+# also read the league's live schedule: when that is down, this job goes red but the rest is out.
+#
 # Credential scoping: SDV_GH_TOKEN, the cross-repo publish PAT, is set only on the upload step.
 
 on:
@@ -23,7 +26,7 @@ on:
         required: true
         type: string
       only:
-        description: 'pregame (ratings and predictions), impact, or a comma list of tags'
+        description: 'pregame (ratings and predictions), upcoming, impact, or a comma list of tags'
         required: false
         type: string
         default: 'pregame'
@@ -110,6 +113,15 @@ jobs:
         run: |
           uv run --no-sync python -m pwhl_model_publish analytics --seasons "$SEASONS" --only "$ONLY" \
             --out "$GITHUB_WORKSPACE/dist/analytics" --no-build --upload
+
+      - name: Build and upload the games still to be played
+        if: ${{ github.event_name == 'workflow_run' }}
+        working-directory: python
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          uv run --no-sync python -m pwhl_model_publish analytics --seasons "$SEASONS" --only upcoming \
+            --out "$GITHUB_WORKSPACE/dist/analytics" --upload
 
       - name: Keep the build
         if: ${{ always() }}
