@@ -17,7 +17,12 @@ D1, D2 = dt.date(2024, 11, 30), dt.date(2024, 12, 1)
 
 
 def test_held_tables_are_never_selected():
-    assert an.select_tags("all") == {"pwhl_special_teams_value", "pwhl_team_ratings", "pwhl_game_predictions"}
+    assert an.select_tags("all") == {
+        "pwhl_special_teams_value",
+        "pwhl_team_ratings",
+        "pwhl_game_predictions",
+        "pwhl_upcoming_predictions",
+    }
     assert an.select_tags("pregame") == {"pwhl_team_ratings", "pwhl_game_predictions"}
     assert an.select_tags("pwhl_player_props,pwhl_goalie_gsax") == set()
     assert an.hold_reason(an.BY_TAG["pwhl_team_ratings"], 2023) is not None
@@ -108,6 +113,57 @@ def test_a_team_without_a_rating_is_priced_null_not_nan():
     p = pwhl_predict_games(games, snap).sort("game_id")
     assert p["home_win_prob"].is_nan().sum() == 0
     assert p["home_win_prob"].is_null().to_list() == [False, True]
+
+
+def _upcoming(monkeypatch, result):
+    market = importlib.import_module("sportsdataverse.pwhl.pwhl_market")
+
+    def fake(season):
+        if isinstance(result, Exception):
+            raise result
+        return result.with_columns(season=pl.lit(season, dtype=pl.Int64))
+
+    monkeypatch.setattr(market, "pwhl_upcoming_predictions", fake)
+
+
+def _build_upcoming(tmp_path, seasons):
+    return an.build(seasons, {"pwhl_upcoming_predictions"}, tmp_path, inputs=an.SeasonInputs(), log=lambda *_: None)
+
+
+def test_only_the_season_being_played_has_upcoming_games(tmp_path, monkeypatch):
+    assert an.season_being_played(dt.date(2026, 7, 31)) == 2026
+    assert an.season_being_played(dt.date(2026, 8, 1)) == 2027
+    monkeypatch.setattr(an, "season_being_played", lambda: 2027)
+    _upcoming(monkeypatch, pl.DataFrame({"game_id": [1, 2]}))
+    report = _build_upcoming(tmp_path, [2026, 2027])["pwhl_upcoming_predictions"]
+    assert report == {2026: "only the season being played has games to come", 2027: 2}
+    assert not an.asset_path(tmp_path, "pwhl_upcoming_predictions", 2026, "parquet").exists()
+
+
+def test_the_last_game_played_empties_the_upcoming_table(tmp_path, monkeypatch, gh):
+    tag = "pwhl_upcoming_predictions"
+    monkeypatch.setattr(an, "season_being_played", lambda: 2027)
+    _upcoming(monkeypatch, pl.DataFrame({"game_id": [1, 2]}))
+    _build_upcoming(tmp_path, [2027])
+    an.upload_tag(tmp_path, tag, [2027])
+    _upcoming(monkeypatch, pl.DataFrame(schema={"game_id": pl.Int64}))
+    _build_upcoming(tmp_path, [2027])
+    assert f"{tag}_2027.rds" in an.upload_tag(tmp_path, tag, [2027])
+    left = pl.read_parquet(an.asset_path(tmp_path, tag, 2027, "parquet"))
+    assert left.shape == (0, 2)
+    assert json.loads(gh["manifest"])["seasons"]["2027"]["rows"] == 0
+
+
+def test_no_games_published_yet_builds_no_upcoming_table(tmp_path, monkeypatch):
+    from sportsdataverse.errors import AssetFetchError, NoDataError
+
+    monkeypatch.setattr(an, "season_being_played", lambda: 2028)
+    _upcoming(monkeypatch, NoDataError("404"))
+    assert _build_upcoming(tmp_path, [2028]) == {"pwhl_upcoming_predictions": {2028: 0}}
+    assert not list(tmp_path.rglob("*2028*"))
+    _upcoming(monkeypatch, AssetFetchError("503"))  # a failed fetch is not "no games"
+    with pytest.raises(AssetFetchError):
+        _build_upcoming(tmp_path, [2028])
 
 
 def test_each_release_names_its_r_loader():
