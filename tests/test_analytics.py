@@ -8,6 +8,7 @@ upload, and the manifest lands after the files it names.
 import datetime as dt
 import importlib
 import json
+import subprocess
 
 import polars as pl
 import pytest
@@ -271,3 +272,61 @@ def test_a_rate_limit_whose_ids_hold_404_is_not_a_missing_release(monkeypatch):
     monkeypatch.setattr(mod.subprocess, "run", run)
     with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
         mod.release_digests("t", "o/r")
+
+
+_UPLOAD = ["release", "upload", "t", "d/f.csv", "--repo", "o/r", "--clobber"]
+
+
+class _GitHub:
+    """Answers ``gh`` from a list of upload errors (None = it landed) and the unfinished assets."""
+
+    def __init__(self, monkeypatch, errors, stuck=()):
+        self.errors, self.stuck = iter(errors), dict(stuck)
+        self.asked, self.slept = [], []
+        monkeypatch.setattr(an.subprocess, "run", self.run)
+        monkeypatch.setattr(an.time, "sleep", self.slept.append)
+
+    def run(self, cmd, **_kwargs):
+        out = ""
+        if cmd[1] == "release":
+            self.asked.append(cmd)
+            if error := next(self.errors):
+                raise subprocess.CalledProcessError(1, cmd, "", error)
+        elif "DELETE" in cmd:
+            del self.stuck[cmd[-1].rsplit("/", 1)[1]]
+        elif "--paginate" in cmd:
+            out = "".join(f"{i}\t{n}\n" for i, n in self.stuck.items())
+        else:
+            out = "357060675\n"
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+
+@pytest.mark.parametrize(
+    ("args", "error", "tries"),
+    [
+        (_UPLOAD, "HTTP 500 (https://api.github.com/repos/o/r/releases/assets/977485192)", 3),
+        (_UPLOAD, "HTTP 422: Validation Failed", 1),
+        (_UPLOAD, "HTTP 404: Not Found", 1),
+        (["release", "create", "t", "--repo", "o/r"], "HTTP 502", 1),
+    ],
+)
+def test_only_an_uploads_server_error_is_repeated(monkeypatch, args, error, tries):
+    """--clobber deletes first: a 5xx in between leaves the file off its release."""
+    gh = _GitHub(monkeypatch, [error] * 3)
+    with pytest.raises(subprocess.CalledProcessError):
+        an._gh(args)
+    assert gh.asked == [["gh", *args]] * tries
+    assert gh.slept == list(an._UPLOAD_RETRY_WAITS)[: tries - 1]
+
+
+def test_an_upload_that_lands_on_the_second_try_counts(monkeypatch):
+    gh = _GitHub(monkeypatch, ["HTTP 502", None])
+    an._gh(_UPLOAD)
+    assert gh.asked == [["gh", *_UPLOAD]] * 2
+
+
+def test_a_half_uploaded_asset_is_cleared_before_the_repeat(monkeypatch):
+    gh = _GitHub(monkeypatch, ["HTTP 422: Validation Failed", None], stuck={"1": "f.csv", "2": "g.csv"})
+    an._gh(_UPLOAD)
+    assert gh.stuck == {"2": "g.csv"}  # another file's asset is not this upload's to delete
+    assert len(gh.asked) == 2 and gh.slept == []

@@ -39,6 +39,7 @@ import dataclasses
 import hashlib
 import importlib.metadata
 import json
+import re
 import subprocess
 import sys
 import time
@@ -348,15 +349,65 @@ def build(seasons: list[int], tags: set[str], out: Path, *, inputs: SeasonInputs
 # ----------------------------------------------------------------------------- upload
 
 
-def _gh(args: list[str]) -> str:
-    """Single ``gh`` chokepoint -- tests monkeypatch this to stay offline."""
-    try:
+#: Waits (seconds) before each repeat of a ``gh release upload`` that GitHub answered with a 5xx.
+_UPLOAD_RETRY_WAITS = (5, 20)
+
+
+def _clear_unfinished(tag: str, repo: str, name: str) -> bool:
+    """Delete the half-uploaded asset *name* of *tag*, if any; True when one was deleted.
+
+    An upload GitHub drops midway leaves an asset in state ``starter``: it downloads as a 404, the
+    release object (and so ``--clobber``) does not list it, and every later upload of that name
+    fails. Only the assets listing shows it. Same as the hoopR and wehoop publishers.
+    """
+
+    def api(*args: str) -> str:
         return subprocess.run(
-            ["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS
+            ["gh", "api", *args], check=True, capture_output=True, text=True, timeout=120
         ).stdout
-    except subprocess.CalledProcessError as exc:
-        print(f"gh {' '.join(args[:3])}: {exc.stderr}", file=sys.stderr)  # the traceback leaves it out
-        raise
+
+    try:
+        rid = api(f"repos/{repo}/releases/tags/{tag}", "--jq", ".id").strip()
+        listing = api(
+            "--paginate",
+            f"repos/{repo}/releases/{rid}/assets?per_page=100",
+            "--jq",
+            r'.[] | select(.state != "uploaded") | "\(.id)\t\(.name)"',
+        )
+        ids = [ln.split("\t")[0] for ln in listing.splitlines() if ln.split("\t")[1:] == [name]]
+        for asset_id in ids:
+            api("-X", "DELETE", f"repos/{repo}/releases/assets/{asset_id}")
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print(f"WARNING: could not clear {name}: {exc.stderr or exc}", file=sys.stderr)
+        return False
+    return bool(ids)
+
+
+def _gh(args: list[str]) -> str:
+    """Single ``gh`` chokepoint -- tests monkeypatch this to stay offline.
+
+    A failed ``release upload`` runs up to three times: ``--clobber`` deletes the old asset first, so
+    a failure in between leaves the file missing for users (pwhl_game_predictions' package_function.json,
+    2026-12-31). It is repeated after a 5xx, or once a half-uploaded copy is cleared; any other error,
+    a spent request limit included, is final.
+    """
+    waits = _UPLOAD_RETRY_WAITS if args[:2] == ["release", "upload"] else ()
+    for wait in (*waits, None):
+        try:
+            return subprocess.run(
+                ["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS
+            ).stdout
+        except subprocess.CalledProcessError as exc:
+            print(f"gh {' '.join(args[:3])}: {exc.stderr}", file=sys.stderr)  # the traceback leaves it out
+            code = re.search(r"HTTP (5\d\d|422)", exc.stderr or "")  # 422: the name is taken
+            if wait is None or code is None:
+                raise
+            if _clear_unfinished(args[2], args[args.index("--repo") + 1], Path(args[3]).name):
+                continue
+            if code[1] == "422":
+                raise
+            time.sleep(wait)
+    raise AssertionError("unreachable: the last try returns or raises")
 
 
 def _sha256(path: Path) -> str:
