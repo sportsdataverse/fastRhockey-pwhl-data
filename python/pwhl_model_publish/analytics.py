@@ -39,6 +39,7 @@ import dataclasses
 import hashlib
 import importlib.metadata
 import json
+import re
 import subprocess
 import sys
 import time
@@ -348,15 +349,75 @@ def build(seasons: list[int], tags: set[str], out: Path, *, inputs: SeasonInputs
 # ----------------------------------------------------------------------------- upload
 
 
-def _gh(args: list[str]) -> str:
-    """Single ``gh`` chokepoint -- tests monkeypatch this to stay offline."""
-    try:
+#: Waits (seconds) before each repeat of a ``gh release upload`` that GitHub answered with a 5xx.
+_UPLOAD_RETRY_WAITS = (5, 20)
+
+
+def _after_failed_upload(tag: str, repo: str, path: Path) -> str:
+    """What a failed upload of *path* left on *tag*: ``landed``, ``cleared`` or nothing (``""``).
+
+    GitHub can answer a 5xx for a file it did take; the asset's digest then is this file's. An upload
+    dropped midway leaves an asset in state ``starter``, which is deleted here: it downloads as a 404,
+    the release object (and so ``--clobber``) does not list it, and every later upload of that name
+    fails. Only the assets listing shows it. Each release has one publisher at a time (the workflows'
+    concurrency groups), so the unfinished asset is this upload's.
+    """
+
+    def api(*args: str) -> str:
         return subprocess.run(
-            ["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS
+            ["gh", "api", *args], check=True, capture_output=True, text=True, timeout=120
         ).stdout
-    except subprocess.CalledProcessError as exc:
-        print(f"gh {' '.join(args[:3])}: {exc.stderr}", file=sys.stderr)  # the traceback leaves it out
-        raise
+
+    unfinished = []
+    try:
+        rid = api(f"repos/{repo}/releases/tags/{tag}", "--jq", ".id").strip()
+        listing = api(
+            "--paginate",
+            f"repos/{repo}/releases/{rid}/assets?per_page=100",
+            "--jq",
+            r'.[] | "\(.id)\t\(.state)\t\(.digest)\t\(.name)"',
+        )
+        for asset_id, state, digest, name in (ln.split("\t") for ln in listing.splitlines()):
+            if name != path.name:
+                continue
+            if state != "uploaded":
+                unfinished.append(asset_id)
+            elif digest.removeprefix("sha256:") == _sha256(path).removeprefix("sha256:"):
+                return "landed"
+        for asset_id in unfinished:
+            api("-X", "DELETE", f"repos/{repo}/releases/assets/{asset_id}")
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print(f"WARNING: could not check {path.name}: {exc.stderr or exc}", file=sys.stderr)
+        return ""
+    return "cleared" if unfinished else ""
+
+
+def _gh(args: list[str]) -> str:
+    """Single ``gh`` chokepoint -- tests monkeypatch this to stay offline.
+
+    A failed ``release upload`` runs up to three times: ``--clobber`` deletes the old asset first, so
+    a failure in between leaves the file missing for users (pwhl_game_predictions' package_function.json,
+    2026-12-31). It is repeated after a 5xx, or once a half-uploaded copy is cleared; any other error,
+    a spent request limit included, is final.
+    """
+    waits = _UPLOAD_RETRY_WAITS if args[:2] == ["release", "upload"] else ()
+    for wait in (*waits, None):
+        try:
+            return subprocess.run(
+                ["gh", *args], check=True, capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS
+            ).stdout
+        except subprocess.CalledProcessError as exc:
+            print(f"gh {' '.join(args[:3])}: {exc.stderr}", file=sys.stderr)  # the traceback leaves it out
+            code = re.search(r"HTTP (5\d\d|422)", exc.stderr or "")  # 422: the name is taken
+            if wait is None or code is None:
+                raise
+            left = _after_failed_upload(args[2], args[args.index("--repo") + 1], Path(args[3]))
+            if left == "landed":
+                return ""
+            if code[1] == "422" and left != "cleared":
+                raise
+            time.sleep(wait)
+    raise AssertionError("unreachable: the last try returns or raises")
 
 
 def _sha256(path: Path) -> str:

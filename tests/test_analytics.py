@@ -6,8 +6,11 @@ upload, and the manifest lands after the files it names.
 """
 
 import datetime as dt
+import hashlib
 import importlib
 import json
+import subprocess
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -271,3 +274,94 @@ def test_a_rate_limit_whose_ids_hold_404_is_not_a_missing_release(monkeypatch):
     monkeypatch.setattr(mod.subprocess, "run", run)
     with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
         mod.release_digests("t", "o/r")
+
+
+_UPLOAD = ["release", "upload", "t", "d/f.csv", "--repo", "o/r", "--clobber"]
+
+
+class _GitHub:
+    """Answers ``gh`` from a list of upload errors (None = it landed) and the release's assets.
+
+    ``stuck`` holds the unfinished ones: as on GitHub, an upload of such a name is a 422.
+    """
+
+    def __init__(self, monkeypatch, errors, stuck=(), done=()):
+        self.errors, self.stuck, self.done = iter(errors), dict(stuck), dict(done)
+        self.asked, self.slept = [], []
+        monkeypatch.setattr(an.subprocess, "run", self.run)
+        monkeypatch.setattr(an.time, "sleep", self.slept.append)
+
+    def run(self, cmd, **_kwargs):
+        out = ""
+        if cmd[1] == "release":
+            self.asked.append(cmd)
+            taken = Path(cmd[4]).name in self.stuck.values() and "HTTP 422: Validation Failed"
+            if error := taken or next(self.errors):
+                raise subprocess.CalledProcessError(1, cmd, "", error)
+        elif "DELETE" in cmd:
+            del self.stuck[cmd[-1].rsplit("/", 1)[1]]
+        elif "--paginate" in cmd:
+            out = "".join(f"{i}\tstarter\tnull\t{n}\n" for i, n in self.stuck.items())
+            out += "".join(f"9\tuploaded\tsha256:{d}\t{n}\n" for n, d in self.done.items())
+        else:
+            out = "357060675\n"
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+
+@pytest.mark.parametrize(
+    ("args", "error", "tries"),
+    [
+        (_UPLOAD, "HTTP 500 (https://api.github.com/repos/o/r/releases/assets/977485192)", 3),
+        (_UPLOAD, "HTTP 422: Validation Failed", 1),
+        (_UPLOAD, "HTTP 404: Not Found", 1),
+        (["release", "create", "t", "--repo", "o/r"], "HTTP 502", 1),
+    ],
+)
+def test_only_an_uploads_server_error_is_repeated(monkeypatch, args, error, tries):
+    """--clobber deletes first: a 5xx in between leaves the file off its release."""
+    gh = _GitHub(monkeypatch, [error] * 3)
+    with pytest.raises(subprocess.CalledProcessError):
+        an._gh(args)
+    assert gh.asked == [["gh", *args]] * tries
+    assert gh.slept == list(an._UPLOAD_RETRY_WAITS)[: tries - 1]
+
+
+def test_an_upload_that_lands_on_the_second_try_counts(monkeypatch):
+    gh = _GitHub(monkeypatch, ["HTTP 502", None])
+    an._gh(_UPLOAD)
+    assert gh.asked == [["gh", *_UPLOAD]] * 2
+
+
+@pytest.mark.parametrize("first", ["HTTP 502", "HTTP 422: Validation Failed"])
+def test_a_half_uploaded_asset_is_cleared_before_the_repeat(monkeypatch, first):
+    gh = _GitHub(monkeypatch, [None], stuck={"2": "g.csv"})
+    answer, tries = gh.run, []
+
+    def run(cmd, **kwargs):
+        if cmd[1] == "release" and not tries.append(cmd) and len(tries) == 1:
+            gh.stuck["1"] = "f.csv"  # dropped midway
+            raise subprocess.CalledProcessError(1, cmd, "", first)
+        return answer(cmd, **kwargs)
+
+    monkeypatch.setattr(an.subprocess, "run", run)
+    an._gh(_UPLOAD)
+    assert gh.stuck == {"2": "g.csv"}  # another file's asset is not this upload's to delete
+    assert len(tries) == 2 and gh.slept == [an._UPLOAD_RETRY_WAITS[0]]
+
+
+@pytest.mark.parametrize(("same", "tries"), [(True, 1), (False, 2)])
+def test_a_file_github_took_despite_the_5xx_is_not_sent_again(monkeypatch, tmp_path, same, tries):
+    f = tmp_path / "f.csv"
+    f.write_text("a")
+    digest = hashlib.sha256(b"a" if same else b"old").hexdigest()
+    gh = _GitHub(monkeypatch, ["HTTP 502", None], done={"f.csv": digest})
+    an._gh(["release", "upload", "t", str(f), "--repo", "o/r", "--clobber"])
+    assert len(gh.asked) == tries
+
+
+def test_the_xg_publisher_repeats_its_uploads_too(monkeypatch, tmp_path):
+    (tmp_path / "f.csv").write_text("a")
+    gh = _GitHub(monkeypatch, ["HTTP 502", None] + [None] * 9)
+    artifacts = importlib.import_module("pwhl_model_publish.artifacts")
+    artifacts.upload_artifacts(tmp_path, "t", "o/r", pattern="*.csv", exists_check=lambda *_: True)
+    assert [c[4] for c in gh.asked[:2]] == [str(tmp_path / "f.csv")] * 2

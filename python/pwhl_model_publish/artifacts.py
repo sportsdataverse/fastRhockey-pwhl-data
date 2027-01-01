@@ -34,7 +34,10 @@ _PRODUCER = "python/pwhl_model_publish/artifacts.py"
 
 
 def _gh_runner(args: list) -> None:
-    subprocess.run(["gh", *args], check=True, timeout=GH_TIMEOUT_SECONDS)
+    """The analytics publisher's ``gh``, which repeats an upload that GitHub answers with a 5xx."""
+    from pwhl_model_publish.analytics import _gh
+
+    _gh(args)
 
 
 def _gh_release_exists(tag: str, repo: str) -> bool:
