@@ -1,35 +1,35 @@
-2026-12-31 03:00:35,686 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:00:38,909 [INFO] pbp: 7061 rows
-2026-12-31 03:00:43,360 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:00:45,531 [INFO] shifts: 29364 rows
-2026-12-31 03:00:49,886 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:00:51,202 [INFO] skater_box: 1438 rows
-2026-12-31 03:00:55,688 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:00:56,975 [INFO] goalie_box: 152 rows
-2026-12-31 03:01:01,306 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:02,924 [INFO] team_box: 76 rows
-2026-12-31 03:01:07,655 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:09,351 [INFO] game_info: 38 rows
-2026-12-31 03:01:13,707 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:15,013 [INFO] game_rosters: 1590 rows
-2026-12-31 03:01:19,540 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:20,861 [INFO] scoring_summary: 182 rows
-2026-12-31 03:01:24,975 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:26,172 [INFO] penalty_summary: 244 rows
-2026-12-31 03:01:29,934 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:31,136 [INFO] three_stars: 114 rows
-2026-12-31 03:01:34,750 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:35,938 [INFO] officials: 152 rows
-2026-12-31 03:01:39,865 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:41,056 [INFO] shots_by_period: 125 rows
-2026-12-31 03:01:45,077 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:50,744 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:52,354 [INFO] player_box: 1590 rows
-2026-12-31 03:01:56,235 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:01:57,428 [INFO] rosters: 634 rows
-2026-12-31 03:02:01,792 [INFO] season 2027: 180 games in schedule
-2026-12-31 03:02:03,852 [INFO] pwhl_games_in_data_repo: 358 rows
-2026-12-31 03:02:03,852 [INFO] pwhl_schedule_master: 500 rows
-2026-12-31 03:02:03,852 [INFO] schedules: 180 rows
+2027-01-01 03:00:53,807 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:00:56,949 [INFO] pbp: 7412 rows
+2027-01-01 03:01:02,407 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:05,314 [INFO] shifts: 30885 rows
+2027-01-01 03:01:10,340 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:12,203 [INFO] skater_box: 1514 rows
+2027-01-01 03:01:17,034 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:18,626 [INFO] goalie_box: 160 rows
+2027-01-01 03:01:22,856 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:24,362 [INFO] team_box: 80 rows
+2027-01-01 03:01:28,804 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:30,404 [INFO] game_info: 40 rows
+2027-01-01 03:01:34,997 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:36,531 [INFO] game_rosters: 1674 rows
+2027-01-01 03:01:41,220 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:42,659 [INFO] scoring_summary: 193 rows
+2027-01-01 03:01:47,287 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:48,695 [INFO] penalty_summary: 253 rows
+2027-01-01 03:01:53,015 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:01:54,388 [INFO] three_stars: 120 rows
+2027-01-01 03:01:58,824 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:00,443 [INFO] officials: 160 rows
+2027-01-01 03:02:06,162 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:07,650 [INFO] shots_by_period: 131 rows
+2027-01-01 03:02:12,272 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:18,075 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:19,562 [INFO] player_box: 1674 rows
+2027-01-01 03:02:24,189 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:25,632 [INFO] rosters: 637 rows
+2027-01-01 03:02:30,168 [INFO] season 2027: 180 games in schedule
+2027-01-01 03:02:31,914 [INFO] pwhl_games_in_data_repo: 360 rows
+2027-01-01 03:02:31,914 [INFO] pwhl_schedule_master: 500 rows
+2027-01-01 03:02:31,914 [INFO] schedules: 180 rows
 2027: 51 assets uploaded
 pushed: PWHL Data Updated (Start: 2027 End: 2027) (attempt 1)
