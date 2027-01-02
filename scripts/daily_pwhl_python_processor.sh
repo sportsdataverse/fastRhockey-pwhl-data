@@ -165,7 +165,7 @@ for i in $(seq "${START_YEAR}" "${END_YEAR}"); do
         # one format of a dataset rebuilt and the others not. Uploading is idempotent
         # (unchanged assets are skipped, the rest --clobber).
         if [ "${COMPILE_RC_I}" = "0" ]; then
-            "${PYBIN}" -m pwhl_data_17_publish -s "${i}" --out-dir "${OUT_DIR}" \
+            "${PYBIN}" -m pwhl_data_19_publish -s "${i}" --out-dir "${OUT_DIR}" \
                 --run-started "${RUN_STARTED}" || COMPILE_RC_I=$?
         else
             echo "::warning ::a stage failed for season $i; not publishing or committing it"

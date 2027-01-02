@@ -55,6 +55,8 @@ PKG_FUNCTION: dict[str, str] = {
     "pwhl_pbp": "fastRhockey::load_pwhl_pbp()",
     "pwhl_rosters": "fastRhockey::load_pwhl_rosters()",
     "pwhl_schedules": "fastRhockey::load_pwhl_schedules()",
+    "pwhl_transactions": "fastRhockey::load_pwhl_transactions()",
+    "pwhl_injured_reserve": "fastRhockey::load_pwhl_injured_reserve()",
     "pwhl_penalty_summary": "fastRhockey::load_pwhl_penalty_summary()",
     "pwhl_player_boxscores": "fastRhockey::load_pwhl_player_boxscores()",
     "pwhl_scoring_summary": "fastRhockey::load_pwhl_scoring_summary()",

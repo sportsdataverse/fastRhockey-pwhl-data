@@ -90,7 +90,15 @@ data_pipelines:
     stage: python/pwhl_data_16_schedules_creation.py
     wraps: pwhl_data_build.season --families schedules
     workflow: daily_pwhl_python.yml
+  transactions:
+    stage: python/pwhl_data_17_transactions_creation.py
+    wraps: pwhl_data_build.season --families transactions
+    workflow: daily_pwhl_python.yml
+  injured_reserve:
+    stage: python/pwhl_data_18_injured_reserve_creation.py
+    wraps: pwhl_data_build.season --families injured_reserve
+    workflow: daily_pwhl_python.yml
   publish:
-    stage: python/pwhl_data_17_publish.py
+    stage: python/pwhl_data_19_publish.py
     wraps: pwhl_data_build.publish.publish_season
     workflow: daily_pwhl_python.yml

@@ -102,9 +102,12 @@ ALL_KEYS: list[str] = [key for key, *_ in DATASETS] + [PLAYER_BOX[0]]
 # (R's STEP 4 + STEP 5): (key, file_prefix, release_tag, description).
 #   rosters   -- the season's distinct game_rosters rows, minus game_id/starting/status
 #   schedules -- the raw schedule plus one availability flag per dataset
+#   transactions, injured_reserve -- the league site's pages, not games (roster_moves.py)
 DERIVED: list[tuple[str, str, str, str]] = [
     ("rosters", "rosters", "pwhl_rosters", "PWHL rosters"),
     ("schedules", "pwhl_schedule", "pwhl_schedules", "PWHL schedule"),
+    ("transactions", "transactions", "pwhl_transactions", "PWHL transactions"),
+    ("injured_reserve", "injured_reserve", "pwhl_injured_reserve", "PWHL injured reserve"),
 ]
 DERIVED_KEYS: list[str] = [key for key, *_ in DERIVED]
 

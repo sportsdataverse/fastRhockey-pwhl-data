@@ -181,7 +181,7 @@ def test_no_run_start_falls_back_to_the_file_mtime(tmp_path) -> None:
 
 
 def test_cli_passes_the_run_start_through(tmp_path, monkeypatch) -> None:
-    import pwhl_data_17_publish as cli
+    import pwhl_data_19_publish as cli
 
     _stage(tmp_path)
     epoch = int(RUN_STARTED.timestamp())

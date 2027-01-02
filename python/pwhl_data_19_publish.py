@@ -1,4 +1,4 @@
-"""Stage 17 — publish compiled season assets to the pwhl_* release tags.
+"""Stage 19 — publish compiled season assets to the pwhl_* release tags.
 
 Numbered CLI over ``pwhl_data_build.publish.publish_season``, previously
 reachable only as inline ``python -c`` snippets in the workflow and the
@@ -10,8 +10,8 @@ models/manifest.yaml.
 
 Usage::
 
-    python -m pwhl_data_17_publish -s 2026 [--out-dir pwhl] [--dry-run] [--run-started EPOCH]
-    scripts/pwhl_data.sh 17
+    python -m pwhl_data_19_publish -s 2026 [--out-dir pwhl] [--dry-run] [--run-started EPOCH]
+    scripts/pwhl_data.sh 19
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 def main(argv: list[str] | None = None) -> int:
     from pwhl_data_build.publish import publish_season
 
-    ap = argparse.ArgumentParser(prog="python -m pwhl_data_17_publish")
+    ap = argparse.ArgumentParser(prog="python -m pwhl_data_19_publish")
     ap.add_argument("-s", "--start", type=int, required=True, help="start season end-year")
     ap.add_argument("-e", "--end", type=int, help="end season end-year (default: --start)")
     ap.add_argument("--out-dir", default="pwhl", help="compiled tree (pwhl_data_01_season --out)")

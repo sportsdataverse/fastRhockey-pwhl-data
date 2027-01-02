@@ -30,7 +30,7 @@ flowchart TB;
     subgraph B[fastRhockey-pwhl-data];
         direction TB;
         B1[scripts/daily_pwhl_R_processor.sh]-->B2[R/pwhl_data_creation.R];
-        B3[scripts/daily_pwhl_python_processor.sh]-->B4[python/pwhl_data_01_pbp_creation.py ... 17_publish.py];
+        B3[scripts/daily_pwhl_python_processor.sh]-->B4[python/pwhl_data_01_pbp_creation.py ... 19_publish.py];
         B5[scripts/pwhl_models.sh]-->B6[python/pwhl_model_01_xg_pbp.py];
     end;
 
@@ -81,6 +81,8 @@ Each release holds its season files as `parquet`, `rds` and `csv`. A season is t
 | [`pwhl_three_stars`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_three_stars) | The three stars of each game | 2024 to current | `load_pwhl_three_stars()` | `load_pwhl_three_stars()` |
 | [`pwhl_officials`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_officials) | Referees and linesmen | 2024 to current | `load_pwhl_officials()` | `load_pwhl_officials()` |
 | [`pwhl_game_info`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_game_info) | Venue, attendance and other game details | 2024 to current | `load_pwhl_game_info()` | `load_pwhl_game_info()` |
+| [`pwhl_transactions`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_transactions) | Signings, trades and expansion picks, as the league lists them. 2025 has one trade table only: the league removed that season's signings | 2024 to current | not yet | not yet |
+| [`pwhl_injured_reserve`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_injured_reserve) | Stints on long-term injured reserve, read from the clubs' announcements. An empty `activated_date` means no post mentions her return | 2024 to current | not yet | not yet |
 
 ## **Usage**
 
@@ -108,12 +110,12 @@ pbp = load_pwhl_pbp(seasons=[2027])
 | Command | What it does |
 |---|---|
 | `bash scripts/daily_pwhl_python_processor.sh -s 2027 -e 2027` | Builds the season tables for the range, **publishes the releases** and commits the files |
-| `PWHL_DATA_ARGS="-s 2027" bash scripts/pwhl_data.sh 02 05` | Runs the numbered stages you name. With no numbers it runs them all, and the last one, 17, **publishes** |
+| `PWHL_DATA_ARGS="-s 2027" bash scripts/pwhl_data.sh 02 05` | Runs the numbered stages you name. With no numbers it runs them all, and the last one, 19, **publishes** |
 
 - **The processor needs a local copy of `fastRhockey-pwhl-raw`.** Set `PWHL_RAW_ROOT` to its folder.
 - **The expected-goals release is built separately**, by `pwhl_xg_cron.yml` or `scripts/pwhl_models.sh`.
 - **Ratings and predictions:** `pwhl_analytics.yml` refreshes the current season after each daily build. After a correction to a past season, run it by hand for that season with `upload` ticked. It then writes `pwhl_upcoming_predictions`, the forecasts of the season's games still to be played, from the league's live schedule. Win chances are close to home ice alone: on 336 games from 2023-24 to December 26, 2026 their Brier score is 0.242, against 0.250 for a coin.
-- **Reprocess or recreate:** a build of the season tables always starts from the stored JSON in `fastRhockey-pwhl-raw` and never calls HockeyTech (only the upcoming forecasts do, for the schedule). To fetch a game again, run the scraper there.
+- **Reprocess or recreate:** a build of the season tables always starts from the stored JSON in `fastRhockey-pwhl-raw` and never calls HockeyTech or the league site (only the upcoming forecasts do, for the schedule). To fetch a game again, run the scraper there.
 - **Python builds the data.** `scripts/daily_pwhl_R_processor.sh` runs the older R build as a fallback.
 - **Two places publish:** that script and `daily_pwhl_python.yml`. Each one skips a file that hasn't changed or that the other uploaded after it started.
 
@@ -160,7 +162,7 @@ fastRhockey-pwhl-data/
 │   ├── pwhl_data_11_officials_creation.py
 │   ├── pwhl_data_12_shots_by_period_creation.py
 │   ├── pwhl_data_13_shootout_creation.py
-│   └── … 3 more
+│   └── … 5 more
 ├── scripts/   # bash drivers (the daily/weekly entry points)
 │   ├── daily_pwhl_R_processor.sh
 │   ├── daily_pwhl_python_processor.sh   # droplet second publisher beside daily_pwhl_python.yml
@@ -243,7 +245,9 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/pwhl_data_14_player_box_creation.py`
 - `python/pwhl_data_15_rosters_creation.py`
 - `python/pwhl_data_16_schedules_creation.py`
-- `python/pwhl_data_17_publish.py`
+- `python/pwhl_data_17_transactions_creation.py`
+- `python/pwhl_data_18_injured_reserve_creation.py`
+- `python/pwhl_data_19_publish.py`
 - `python/pwhl_model_01_xg_pbp.py`
 
 Model release tags published from here: `pwhl_xg_pbp`, `pwhl_team_ratings`, `pwhl_game_predictions`

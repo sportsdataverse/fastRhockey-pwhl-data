@@ -22,8 +22,9 @@ from pathlib import Path
 
 import polars as pl
 
+from pwhl_data_build import roster_moves
 from pwhl_data_build.build import build_season
-from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS, SCHEDULE_MASTER_TYPES
+from pwhl_data_build.config import OUTPUTS, SCHEDULE_MASTER_STEMS, SCHEDULE_MASTER_TYPES, TYPES
 from pwhl_data_build.in_game_wp import add_in_game_wp, in_game_wp_enabled
 from pwhl_data_build.io import cast_ids_int64, write_dataset
 
@@ -218,16 +219,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv)
     if args.families:
-        from pwhl_data_build.config import TYPES
-
         unknown = sorted(set(args.families) - set(TYPES))
         if unknown:
             ap.error(f"unknown families: {unknown} (known: {sorted(TYPES)})")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    season = compile_season(args.season, args.raw_root)
-    if args.families:
-        season = {k: v for k, v in season.items() if k in args.families}
+    wanted = set(args.families or TYPES)
+    moves = wanted & set(roster_moves.MOVES)
+    season = compile_season(args.season, args.raw_root) if wanted - moves else {}
+    season = {k: v for k, v in season.items() if k in wanted}
     if "pbp" in season and in_game_wp_enabled():
         season["pbp"] = add_in_game_wp(season["pbp"])
     written = write_datasets(season, args.out, args.season)
@@ -236,6 +236,11 @@ def main(argv: list[str] | None = None) -> int:
         for stem, df in zip(SCHEDULE_MASTER_STEMS, built or ()):
             write_dataset(df, Path(args.out), "schedules", "", args.season, data_type=SCHEDULE_MASTER_TYPES[stem], stem=stem)
             written[stem] = df.height
+    if moves:  # last: they name players from the rosters in the output tree
+        built = roster_moves.build(
+            args.season, lambda rel: _read_bytes(args.raw_root, rel), roster_moves.all_rosters(args.out)
+        )
+        written |= write_datasets({k: v for k, v in built.items() if k in moves}, args.out, args.season)
     for key, n in sorted(written.items()):
         log.info("%s: %d rows", key, n)
     return 0
