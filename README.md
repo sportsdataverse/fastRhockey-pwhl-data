@@ -81,8 +81,8 @@ Each release holds its season files as `parquet`, `rds` and `csv`. A season is t
 | [`pwhl_three_stars`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_three_stars) | The three stars of each game | 2024 to current | `load_pwhl_three_stars()` | `load_pwhl_three_stars()` |
 | [`pwhl_officials`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_officials) | Referees and linesmen | 2024 to current | `load_pwhl_officials()` | `load_pwhl_officials()` |
 | [`pwhl_game_info`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_game_info) | Venue, attendance and other game details | 2024 to current | `load_pwhl_game_info()` | `load_pwhl_game_info()` |
-| [`pwhl_transactions`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_transactions) | Signings, trades and expansion picks, as the league lists them. 2025 has one trade table only: the league removed that season's signings | 2024 to current | not yet | not yet |
-| [`pwhl_injured_reserve`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_injured_reserve) | Stints on long-term injured reserve, read from the clubs' announcements. An empty `activated_date` means no post mentions her return | 2024 to current | not yet | not yet |
+| [`pwhl_transactions`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_transactions) | Signings, trades and expansion picks, as the league lists them. 2025 has one trade table only: the league removed that season's signings | 2024 to current | — | `load_pwhl_transactions()` |
+| [`pwhl_injured_reserve`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/pwhl_injured_reserve) | Stints on long-term injured reserve, read from the clubs' announcements. An empty `activated_date` means no post mentions her return | 2024 to current | — | `load_pwhl_injured_reserve()` |
 
 ## **Usage**
 
